@@ -1,0 +1,65 @@
+body.shop{--bg:#fffaf2;--sheet:#fff;--choc:#371d17;--muted:#806457;--border:#eadcca;--caramel:#ac4820;margin:0;background:var(--bg);color:var(--choc);font:15px/1.52 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+.shop *{box-sizing:border-box}.shop .wrap{width:min(91%,1280px);margin-inline:auto}.shop a{color:inherit;text-decoration:none}.shop button{cursor:pointer}.shop button:disabled{opacity:.55;cursor:default}
+.shop .announce{background:#391b14;color:#ffebc8;text-align:center;font-weight:500;padding:8px 12px;font-size:13px;letter-spacing:.2px}
+.bakery{background:var(--bg);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1040}
+.bakery .wrap,.bakery nav,.crumbfoot .wrap,.logo,.cost,.shoprow,.chips,.checks{display:flex;gap:clamp(12px,2vw,30px);align-items:center}
+.bakery .wrap{min-height:82px;font-size:14px;font-weight:600;white-space:nowrap}
+.shop .logo{font:700 28px Georgia,serif;letter-spacing:-1.3px;gap:9px}
+.logo i{width:34px;height:34px;background:radial-gradient(circle at 30% 31%,#5d2b1d 7%,transparent 8%),radial-gradient(circle at 67% 61%,#5d2b1d 9%,transparent 10%),radial-gradient(circle at 37% 74%,#5d2b1d 6%,transparent 7%),#eda246;border-radius:50%;mask:radial-gradient(circle at 90% 10%,transparent 25%,black 26%)}
+.bakery nav a:hover,.shoprow a:hover,.info>a:hover{color:var(--caramel)}
+.find{position:relative;flex:1;min-width:120px;display:flex;align-items:center}
+.find input{width:100%;padding:12px 38px 12px 18px;border:1px solid var(--border);border-radius:40px;background:var(--sheet);font:inherit;color:inherit}
+.find button,#mode{border:none;background:transparent;color:inherit;font-size:23px;padding:0}
+.find button{position:absolute;right:14px}.bakery .desk{font-size:26px}
+.shop .bag,.shop .bun,.shop .btn-gold,.shop .cost button{display:inline-flex;align-items:center;justify-content:center;border-radius:30px;padding:12px 21px;background:#462218;color:#fff8eb;font:600 15px/1.4 "Segoe UI",sans-serif;border:0;gap:7px}
+.shop .bag{padding:9px 14px}.bag span{background:#ffcf7b;color:#401b11;border-radius:50%;min-width:23px;padding:2px;font-size:13px;text-align:center}
+.shop .bun:hover,.shop .bag:hover,.shop .cost button:hover,.shop .btn-gold:hover{background:#994520;color:white}
+#search-results{position:absolute;top:110%;right:0;width:min(420px,86vw);max-height:60vh;overflow:auto;white-space:normal;background:var(--sheet);box-shadow:0 10px 32px #40231222;border-radius:14px;z-index:1051}
+#search-results>*{display:flex;gap:12px;padding:12px;border-bottom:1px solid var(--border);align-items:center;color:inherit;background:var(--sheet)}#search-results img{width:52px;height:52px;object-fit:cover;border-radius:8px}
+.shopmain{padding:28px 0 70px;min-height:70vh}
+.oven{display:grid;grid-template-columns:1fr 1fr;background:#f9e5c2;color:#401f13;border-radius:26px;overflow:hidden;position:relative}
+.oven>div{padding:clamp(32px,5vw,78px);align-self:center}
+.oven img{width:50%;position:absolute;right:0;height:100%;object-fit:cover;object-position:center 52%}
+.oven small{letter-spacing:2.3px;font-size:11px;font-weight:750;color:#864320}
+.shopmain h1,.shopmain h2{font:bold clamp(29px,3.1vw,49px)/1.09 Georgia,serif;color:inherit;letter-spacing:-1.3px;margin:14px 0 20px}
+.shopmain .oven h1{font:normal clamp(39px,4.45vw,73px)/1.03 Georgia,serif;letter-spacing:-2px;margin:23px 0 18px}
+.oven em{color:#9b3e17}.oven p{font-size:17px;margin:0 0 26px;max-width:385px;line-height:1.6;color:#6c4939}
+.oven .bun{padding:15px 25px}
+.chips{gap:9px;overflow:auto;padding:22px 0;scrollbar-width:thin}.chips a,.sform button:not(.bun){border:1px solid var(--border);background:var(--sheet);padding:10px 18px;white-space:nowrap;border-radius:25px;font:600 14px system-ui;color:inherit}
+.chips a:hover,.chips a[aria-current],.chips a:first-child[href="products.php"]{background:#ffcf81;color:#3a1d0f;border-color:transparent}
+.shoprow,.cost{justify-content:space-between;flex-wrap:wrap}.shoprow>a{font-weight:600;color:var(--caramel)}
+.shopmain h2{font-size:clamp(27px,2.55vw,41px);margin:30px 0 22px}
+.shelf,.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.bake,.tiles>*,.sform,.note{background:var(--sheet);border:1px solid var(--border);border-radius:18px;overflow-wrap:anywhere}
+.bake{overflow:hidden;position:relative;display:flex;flex-direction:column}
+.pic{display:block;overflow:hidden;aspect-ratio:1.22;background:#f0e0cc}
+.pic img{width:100%;height:100%;object-fit:cover;transition:transform .35s}.pic:hover img{transform:scale(1.06)}
+.shop .heart{display:inline-grid;place-items:center;border-radius:50%;width:39px;height:39px;font:24px/1 Georgia;background:#fffaf0;color:#8e361a;border:none}
+.bake>.heart,.bake>.heartform{position:absolute;top:12px;right:12px;margin:0}
+.info{padding:17px;display:flex;flex-direction:column;flex:1;gap:7px}.info small{color:var(--muted)}.info>a{font:bold 21px/1.2 Georgia,serif;margin-bottom:14px}
+.cost{margin-top:auto;font-weight:650;gap:6px}.cost del{font-weight:400;color:var(--muted);font-size:12px}
+.shop .cost button{font-size:14px;padding:9px 16px;background:#f9e5c2;color:#5d2711}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.tiles>*,.note,.sform{padding:22px;margin-block:14px}.tiles b{font:bold 28px Georgia;display:block;margin-bottom:10px}
+.sform{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:26px}
+.sform label,.sform>input,.sform select,.sform textarea{flex:1 1 190px;min-width:0}
+.sform label{display:grid;gap:6px}.sform input:not([type=checkbox]),.sform select,.sform textarea,#savedAddress{padding:12px;border:1px solid var(--border);background:var(--bg);color:inherit;font:inherit;border-radius:10px;max-width:100%;min-width:0}
+.sform textarea,.checks{flex-basis:100%}.checks{flex-wrap:wrap}.checks label{display:block;flex:none}
+.crumbfoot{background:#351d16;color:#fff2d8;padding:42px 0;margin-top:38px}.crumbfoot .wrap{flex-wrap:wrap}.crumbfoot .logo{margin-right:auto}
+.shop .card{border-radius:18px!important;box-shadow:0 4px 24px #421e1009!important;border:1px solid var(--border)!important}
+.shop .form-control,.shop .form-select{padding:12px;border-radius:10px;border-color:var(--border)}
+.shop .text-gold{color:var(--caramel)!important}
+.shop .bg-brand-brown{background:#391f16!important}.shop .bg-brand-brown .text-gold{color:#ffca74!important}
+#toast-container{position:fixed;right:16px;bottom:85px;z-index:1200;max-width:90vw}
+.shop .custom-toast{padding:14px;background:#43241b;color:white;border-radius:14px}.shop .custom-toast.bg-danger{background:#93291a}
+.dock{display:none}#mainMediaImg{cursor:zoom-in}.zoom{border:0;border-radius:18px;padding:12px}.zoom img{display:block;max-width:85vw;max-height:75vh}.zoom::backdrop{background:#20130dbb}
+.shop.cocoa{color-scheme:dark;--bg:#231917;--sheet:#342622;--border:#58433c;--choc:#fff2da;--muted:#d8bcaa;--caramel:#ffc57b}
+.shop.cocoa :is(.card,.bg-white,.bg-light,.modal-content,.form-control,.form-select,.list-group-item,.table td,.table th,.bg-brand-cream-light,.input-group-text){background:var(--sheet)!important;color:var(--choc)!important}
+.shop.cocoa :is(.text-dark,.text-muted,.form-label){color:var(--choc)!important}
+.shop.cocoa :is(.bag,.bun,.btn-gold){background:#ffcf81;color:#442319}
+@media(max-width:1050px){.bakery nav{display:none}.shelf{grid-template-columns:repeat(3,minmax(0,1fr))}.oven>div{padding:32px}.oven p{font-size:15px}}
+@media(max-width:760px){
+.shop{padding-bottom:64px}.bakery .wrap{flex-wrap:wrap;gap:10px;padding:12px 0;font-size:13px}.bakery .logo{margin-right:auto;font-size:21px}.bakery .logo i{width:25px;height:25px}.bakery .desk{display:none}.shop .bag{font-size:13px;padding:6px 10px}.find{order:5;flex-basis:100%}.find input{padding:9px 16px;font-size:16px}
+.dock{position:fixed;z-index:1040;inset:auto 0 0;display:flex;justify-content:space-around;background:var(--sheet);border-top:1px solid var(--border);padding:18px 0 calc(18px + env(safe-area-inset-bottom));font-size:13px;font-weight:600}
+.announce{font-size:11px!important}.shopmain{padding-top:15px}.oven{display:flex;flex-direction:column-reverse;border-radius:18px}.oven img{position:static;width:100%;height:43vw}.oven>div{padding:23px;width:100%}.shopmain .oven h1{font-size:clamp(34px,8vw,48px);margin:12px 0}.oven small{font-size:9px}.oven p{margin-bottom:15px}.oven .bun{padding:11px 18px}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.info{padding:12px}.info>a{font-size:17px}.pic{aspect-ratio:1}.cost{font-size:14px}.shop .cost button{width:100%}.shopmain h2{margin:16px 0}.shoprow{gap:4px}.shop .heart{width:32px;height:32px}.sform{padding:13px}.chips{padding:14px 0}.crumbfoot .logo{width:100%}.shop .sticky-top{position:static!important}}
+@media(max-width:380px){.bakery .wrap>a[href="login.php"],.bakery .wrap>a[href="account.php"]{display:none}}
+@media print{.bakery,.dock,.announce,.crumbfoot{display:none}}

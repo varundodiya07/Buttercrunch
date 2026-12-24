@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "(?i)\.(sql|log|env|bak|zip|ini|old|dump)(\..*)?$">
+    Require all denied
+</FilesMatch>

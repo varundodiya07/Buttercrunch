@@ -1,0 +1,17 @@
+{
+  "name": "ButterCrunch Artisan Bakery",
+  "short_name": "ButterCrunch",
+  "description": "Every Bite, Pure Delight. Handcrafted butter biscuits, gourmet cookies, and luxury gift hampers baked fresh in small batches.",
+  "start_url": "/buttercrunch/index.php",
+  "scope": "/buttercrunch/",
+  "display": "standalone",
+  "background_color": "#FFF8EB",
+  "theme_color": "#321B14",
+  "icons": [
+    {
+      "src": "/buttercrunch/assets/placeholder.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
