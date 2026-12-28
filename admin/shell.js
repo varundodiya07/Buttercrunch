@@ -5,6 +5,7 @@
    menu.setAttribute('aria-expanded',on);
  }
  menu.onclick=()=>toggle(!document.body.classList.contains('bc-open'));
+ get('bcSide').addEventListener('click', e=>{ if(e.target.closest('a')) toggle(false); });
  get('bcShade').onclick=()=>toggle(false);
  const links=[...document.querySelectorAll('.bc-route')].slice(0,-1);
  function search(){
@@ -37,6 +38,23 @@
  });
  if(location.hash==='#add')document.querySelector('[data-bs-toggle="modal"]')?.click();
 })();(()=>{
+ const selector=document.querySelector('#tracking + form select[name="order_id"]');
+ if(selector){
+   const fields=selector.form.elements;
+   function selectOrder(){
+     const data=selector.selectedOptions[0]?.dataset || {};
+     fields.courier_name.value=data.courier || '';
+     fields.tracking_number.value=data.tracking || '';
+     const stage=fields.fulfillment_stage;
+     const current=Array.from(stage.options).findIndex(o=>o.value===data.stage);
+     Array.from(stage.options).forEach((o,i)=>o.disabled=i>0 && i<current);
+     stage.value='';
+   }
+   selector.addEventListener('change',selectOrder);
+   selectOrder();
+ }
+ const currentTab=document.querySelector('.work-tabs [aria-current]');
+ if(currentTab) currentTab.parentElement.scrollLeft=Math.max(0,currentTab.offsetLeft-currentTab.parentElement.offsetLeft-10);
  const theme=document.getElementById('bcTheme');
  function display(dark){
    document.body.classList.toggle('night',dark);
@@ -48,5 +66,6 @@
  };
  try{display(localStorage.bcTheme==='dark')}catch{}
  const link=document.querySelector('.bc-route[aria-current]');
- if(link && link.getBoundingClientRect().bottom>innerHeight)link.scrollIntoView({block:'center'});
+ if(link && link.getBoundingClientRect().bottom>innerHeight) getSidePosition(link);
+ function getSidePosition(a){const side=a.closest('nav');side.scrollTop=a.offsetTop-side.clientHeight/2;}
 })();

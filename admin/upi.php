@@ -39,10 +39,10 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 }
 $cfg=upCfg();
 $flash=$_SESSION['up_admin']??null;unset($_SESSION['up_admin']);
-$stats=upOne("SELECT COUNT(*) n,SUM(state='Review') pending,SUM(state='Exception') issues FROM bc_upi_intents");
+$stats=upOne("SELECT COUNT(*) n,SUM(CASE WHEN state IS NULL THEN NULL WHEN state='Review' THEN 1 ELSE 0 END) pending,SUM(CASE WHEN state IS NULL THEN NULL WHEN state='Exception' THEN 1 ELSE 0 END) issues FROM bc_upi_intents");
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UPI &amp; COD · ButterCrunch</title><link rel="stylesheet" href="studio.css?v=4"><link rel="stylesheet" href="../assets/bcup/pay.css"></head>
+<title>UPI &amp; COD · ButterCrunch</title><link rel="stylesheet" href="studio.css?v=5"><link rel="stylesheet" href="../assets/bcup/pay.css"></head>
 <body class="bc"><?php require __DIR__.'/shell.php';?>
 <main class="up desk">
 <header><div><span class="kicker">Payments / Merchant desk</span><h1>UPI &amp; COD</h1></div><a class="sub" href="payments.php">All payments →</a></header>

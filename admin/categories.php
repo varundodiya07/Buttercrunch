@@ -213,7 +213,7 @@ $empty_cat_count = $pdo->query("SELECT COUNT(*) FROM categories WHERE id NOT IN 
             transform: translateY(-3px);
         }
     </style>
-<link rel="stylesheet" href="studio.css?v=4"></head><body class="bc legacy"><?php require __DIR__."/shell.php"; ?><div class="bc-page"><div><div>
+<link rel="stylesheet" href="studio.css?v=5"></head><body class="bc legacy"><?php require __DIR__."/shell.php"; ?><div class="bc-page"><div><div>
             
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 bg-white p-3 rounded-3 shadow-sm">
                 <div>

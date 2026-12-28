@@ -11,9 +11,9 @@ function moneyInr($amount){return '₹'.number_format((float)$amount,2);}
 function payCents($n){return (int)round(100*(float)$n);}
 function payEsc($v){return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function paymentBalance($id){
-    return bcq("SELECT COALESCE(SUM(IF(kind='Collection',amount,0)),0) collected,
-      COALESCE(SUM(IF(kind='Refund',amount,0)),0) refunded,
-      COALESCE(SUM(IF(kind='Settlement',amount,0)),0) settled FROM bc_payment_events WHERE order_id=?",[$id])->fetch(PDO::FETCH_ASSOC);
+    return bcq("SELECT COALESCE(SUM(CASE WHEN kind='Collection' THEN amount ELSE 0 END),0) collected,
+      COALESCE(SUM(CASE WHEN kind='Refund' THEN amount ELSE 0 END),0) refunded,
+      COALESCE(SUM(CASE WHEN kind='Settlement' THEN amount ELSE 0 END),0) settled FROM bc_payment_events WHERE order_id=?",[$id])->fetch(PDO::FETCH_ASSOC);
 }
 $oid=(int)($_POST['order']??$_GET['order']??0);
 if($_SERVER['REQUEST_METHOD']==='POST'){
@@ -66,13 +66,13 @@ $tabs=['all'=>'Overview','due'=>'COD due','paid'=>'Paid','refund'=>'Refunds','se
 $tab=$_GET['tab']??'all';
 if(!isset($tabs[$tab]))$tab='all';
 $flash=$_SESSION['pay_msg']??'';unset($_SESSION['pay_msg']);
-$summary=bcq("SELECT COALESCE(SUM(IF(kind='Collection',amount,0)),0) gross,COALESCE(SUM(IF(kind='Refund',amount,0)),0) refunds,COALESCE(SUM(IF(kind='Settlement',amount,0)),0) banked,COALESCE(SUM(IF(kind='Collection' AND order_id IN (SELECT id FROM orders WHERE payment_method='COD'),amount,0)),0) cash_collected FROM bc_payment_events")->fetch();
+$summary=bcq("SELECT COALESCE(SUM(CASE WHEN kind='Collection' THEN amount ELSE 0 END),0) gross,COALESCE(SUM(CASE WHEN kind='Refund' THEN amount ELSE 0 END),0) refunds,COALESCE(SUM(CASE WHEN kind='Settlement' THEN amount ELSE 0 END),0) banked,COALESCE(SUM(CASE WHEN kind='Collection' AND order_id IN (SELECT id FROM orders WHERE payment_method='COD') THEN amount ELSE 0 END),0) cash_collected FROM bc_payment_events")->fetch();
 $due="o.payment_method='COD' AND o.order_status='Delivered' AND o.payment_status='Pending'";
 $outstanding=bcq("SELECT COUNT(*) qty,COALESCE(SUM(total_amount),0) due FROM orders o WHERE $due")->fetch();
 $log=$tab==='ledger';
 $filter=['all'=>'1','due'=>$due,'paid'=>"o.payment_status='Paid'",'refund'=>"(b.refunded>0 OR EXISTS(SELECT 1 FROM bc_order_requests r WHERE r.order_id=o.id AND r.status IN ('Pending','Approved')) OR b.collected>b.refunded)",'settle'=>"b.collected>0 AND o.payment_method='COD'",'ledger'=>'1','methods'=>'1'];
-$from=$log?'bc_payment_events e JOIN orders o ON o.id=e.order_id LEFT JOIN admins a ON a.id=e.actor':"orders o LEFT JOIN (SELECT order_id,SUM(IF(kind='Collection',amount,0)) collected,SUM(IF(kind='Refund',amount,0)) refunded,SUM(IF(kind='Settlement',amount,0)) settled FROM bc_payment_events GROUP BY order_id) b ON b.order_id=o.id";
-$cols=$log?'e.recorded_at,o.order_number,e.kind,e.amount,e.receipt,e.memo,COALESCE(a.name,\'Merchant API\') AS administrator':"o.created_at,o.order_number,o.payment_method,o.order_status,IF(o.order_status='Cancelled' AND o.payment_status='Pending','No payment due',o.payment_status) payment,o.total_amount,COALESCE(b.refunded,0) refunded,COALESCE(b.settled,0) settled";
+$from=$log?'bc_payment_events e JOIN orders o ON o.id=e.order_id LEFT JOIN admins a ON a.id=e.actor':"orders o LEFT JOIN (SELECT order_id,SUM(CASE WHEN kind='Collection' THEN amount ELSE 0 END) collected,SUM(CASE WHEN kind='Refund' THEN amount ELSE 0 END) refunded,SUM(CASE WHEN kind='Settlement' THEN amount ELSE 0 END) settled FROM bc_payment_events GROUP BY order_id) b ON b.order_id=o.id";
+$cols=$log?'e.recorded_at,o.order_number,e.kind,e.amount,e.receipt,e.memo,COALESCE(a.name,\'Merchant API\') AS administrator':"o.created_at,o.order_number,o.payment_method,o.order_status,CASE WHEN o.order_status='Cancelled' AND o.payment_status='Pending' THEN 'No payment due' ELSE o.payment_status END payment,o.total_amount,COALESCE(b.refunded,0) refunded,COALESCE(b.settled,0) settled";
 $stamp=$log?'e.recorded_at':'o.created_at';
 $where=$filter[$tab];$args=[];
 $q=trim((string)($_GET['q']??''));
@@ -98,7 +98,7 @@ $rows=bcq($query.' LIMIT 31 OFFSET '.(($page-1)*30),$args)->fetchAll(PDO::FETCH_
 $o=$oid?bcq('SELECT * FROM orders WHERE id=?',[$oid])->fetch(PDO::FETCH_ASSOC):null;
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Payments · ButterCrunch</title><link rel="stylesheet" href="studio.css?v=4"><link rel="stylesheet" href="payments.css"></head>
+<title>Payments · ButterCrunch</title><link rel="stylesheet" href="studio.css?v=5"><link rel="stylesheet" href="payments.css"></head>
 <body class="bc"><?php require __DIR__.'/shell.php';?>
 <main class="pay">
 <small>WORKSPACE &nbsp; / &nbsp; FINANCE</small>
@@ -115,7 +115,14 @@ $requests=bcq("SELECT id,status,request_type,refund_amount FROM bc_order_request
 <section><div class="row"><h2><?=payEsc($o['order_number'])?> · <?=moneyInr($o['total_amount'])?></h2><a href="?tab=all">All orders →</a></div>
 <p><?=payEsc($o['payment_method'].' · '.$o['order_status'].' · '.($o['order_status']==='Cancelled' && $o['payment_status']==='Pending'?'No payment due':$o['payment_status']))?></p>
 <p>Collected <?=moneyInr($b['collected'])?> &nbsp; / &nbsp; Refunded <?=moneyInr($b['refunded'])?> &nbsp; / &nbsp; Remitted <?=moneyInr($b['settled'])?></p>
-<?php foreach($requests as $r):?><p>Request #<?=$r['id']?> · <?=payEsc($r['request_type'].' · '.$r['status'])?> · <?=moneyInr($r['refund_amount'])?></p><?php endforeach?>
+<?php if($gap=bcUnitemizedPaise($o)): ?>
+<p role="note"><strong>Unitemized difference <?=moneyInr($gap/100)?></strong> · Check the original invoice. The recorded total has not been adjusted.</p>
+<?php endif ?>
+<div id="refund-request">
+<?php if($balance<=0 && array_filter($requests,static fn($r)=>$r['status']==='Approved' && ($r['refund_amount']>0 || $r['request_type']==='refund'))): ?>
+<p role="note"><strong>Refund on hold.</strong> <?= $b['collected']>0?'No refundable balance remains.':'No collection is recorded for this order.'?> Check the original receipt and ledger before taking action.</p>
+<?php endif ?>
+<?php foreach($requests as $r):?><p>Request #<?=$r['id']?> · <?=payEsc($r['request_type'].' · '.$r['status'])?> · <?=moneyInr($r['refund_amount'])?></p><?php endforeach?></div>
 <p>Record only completed payments. These entries do not transfer money. Never enter card numbers, PINs or passwords.</p>
 <?php $actions=[];
 if($o['payment_method']==='COD'){
@@ -132,7 +139,7 @@ if(!$actions):?><p>No ledger action available. For UPI, check payment details. C
 <input type="hidden" name="order" value="<?=$oid?>"><input type="hidden" name="kind" value="<?=$kind?>">
 <input type="hidden" name="csrf" value="<?=get_csrf_token()?>"><input type="hidden" name="token" value="<?=bin2hex(random_bytes(16))?>">
 <?php if($kind==='Refund'):?><label>Approved request<select name="request"><option value="0">Direct refund</option>
-<?php foreach($requests as $r)if($r['status']==='Approved'):?><option value="<?=$r['id']?>">#<?=$r['id']?> · <?=moneyInr($r['refund_amount'])?></option><?php endif?></select></label><?php endif?>
+<?php foreach($requests as $r)if($r['status']==='Approved'):?><option value="<?=$r['id']?>" <?= (int)($_GET['request']??0)===(int)$r['id']?'selected':'' ?>>#<?=$r['id']?> · <?=moneyInr($r['refund_amount'])?></option><?php endif?></select></label><?php endif?>
 <label>Amount (₹)<input type="number" name="amount" step=".01" min=".01" max="<?=$max?>" <?=$kind==='Collection'?'readonly value="'.$max.'"':''?> required></label>
 <label>Unique receipt / reference<input name="receipt" required minlength="3" maxlength="80"></label>
 <label><?=$kind==='Refund'?'Refund reason':'Notes'?><input name="memo" maxlength="255" <?=$kind==='Refund'?'required':''?>></label>

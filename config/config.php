@@ -1,7 +1,12 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
     ini_set("session.use_strict_mode","1");
-    session_set_cookie_params(["httponly"=>true,"secure"=>!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"]!=="off","samesite"=>"Lax","path"=>"/buttercrunch/"]);
+    $bcBaseUrl = getenv('BC_BASE_URL');
+    $bcBasePath = $bcBaseUrl ? parse_url($bcBaseUrl, PHP_URL_PATH) : '/buttercrunch/';
+    $bcBasePath = is_string($bcBasePath) ? trim($bcBasePath, '/') : '';
+    $bcCookiePath = $bcBasePath === '' ? '/' : '/' . $bcBasePath . '/';
+    $bcHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($bcBaseUrl && strtolower((string) parse_url($bcBaseUrl, PHP_URL_SCHEME)) === 'https');
+    session_set_cookie_params(['httponly' => true, 'secure' => $bcHttps, 'samesite' => 'Lax', 'path' => $bcCookiePath]);
     session_start();
 }
 
@@ -13,9 +18,6 @@ define('SITE_NAME', 'ButterCrunch');
 define('SITE_TAGLINE', 'Every Bite, Pure Delight.');
 define('BASE_URL', rtrim(getenv('BC_BASE_URL') ?: 'http://localhost/buttercrunch','/').'/');
 define('CURRENCY', '₹');
-
-define('SHOW_INTRO_SPLASH', false);
-define('INTRO_VIDEO_PATH', 'assets/video/intro.mp4');
 
 // CSRF Token Generation
 if (empty($_SESSION['csrf_token'])) {

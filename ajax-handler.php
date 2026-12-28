@@ -417,7 +417,7 @@ switch ($action) {
             echo json_encode(['status' => 'error', 'message' => 'Please enter a valid email address.']);
             exit;
         }
-        bcq("INSERT INTO bc_newsletter (email, status) VALUES (?, 'subscribed') ON DUPLICATE KEY UPDATE status='subscribed'", [$email]);
+        bcq($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? "INSERT INTO bc_newsletter (email, status) VALUES (?, 'subscribed') ON CONFLICT (email) DO UPDATE SET status='subscribed'" : "INSERT INTO bc_newsletter (email, status) VALUES (?, 'subscribed') ON DUPLICATE KEY UPDATE status='subscribed'", [$email]);
         echo json_encode(['status' => 'success', 'message' => 'Subscribed! Welcome to the ButterCrunch Bakery Club.']);
         exit;
 
@@ -455,7 +455,7 @@ switch ($action) {
         $rid = (int)($_POST['review_id'] ?? 0);
         $reason = trim((string)($_POST['reason'] ?? 'Inappropriate content'));
         if ($rid > 0 && $reason !== '') {
-            bcq("INSERT IGNORE INTO bc_review_reports (review_id, user_id, reason) VALUES (?,?,?)", [$rid, $uid, substr($reason, 0, 250)]);
+            bcq($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? "INSERT INTO bc_review_reports (review_id, user_id, reason) VALUES (?,?,?) ON CONFLICT (review_id, user_id) DO NOTHING" : "INSERT IGNORE INTO bc_review_reports (review_id, user_id, reason) VALUES (?,?,?)", [$rid, $uid, substr($reason, 0, 250)]);
             echo json_encode(['status' => 'success', 'message' => 'Review reported for moderation.']);
             exit;
         }

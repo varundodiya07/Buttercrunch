@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = "Please enter both your email address and password.";
         } else {
             // Rate limit: max 5 failed attempts in last 15 minutes
-            $fails = (int)bcq("SELECT COUNT(*) FROM bc_login_events WHERE actor='customer' AND identity_key=? AND success=0 AND created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)", [$ipKey])->fetchColumn();
+            $fails = (int)bcq("SELECT COUNT(*) FROM bc_login_events WHERE actor='customer' AND identity_key=? AND success=0 AND created_at >= CURRENT_TIMESTAMP - INTERVAL '15' MINUTE", [$ipKey])->fetchColumn();
             if ($fails >= 5) {
                 $error = "Too many failed sign-in attempts. Please wait 15 minutes or reset your password.";
             } else {

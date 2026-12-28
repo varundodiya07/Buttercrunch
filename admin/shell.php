@@ -1,12 +1,13 @@
 <?php
 if(!defined('SITE_NAME')){http_response_code(404);exit;}
 $bcSections=[
- 'Workspace'=>['index'=>'Dashboard','orders'=>'Orders','payments'=>'Payments','upi'=>'UPI & COD', /* BC-UPI7 */'products'=>'Products','categories'=>'Categories','users'=>'Customers','storefront'=>'Storefront','notify'=>'Send notification','connections'=>'Store links'],
+ 'Workspace'=>['index'=>'Dashboard','actions'=>'Action centre','orders'=>'Orders','payments'=>'Payments','upi'=>'UPI & COD', /* BC-UPI7 */'products'=>'Products','categories'=>'Categories','users'=>'Customers','storefront'=>'Storefront','notify'=>'Send notification','connections'=>'Store links'],
  'Operations'=>['inventory'=>'Inventory','expiry'=>'Batch expiry','coupons'=>'Coupons','support'=>'Support desk','reviews'=>'Reviews','expenses'=>'Expenses'],
  'Insights'=>['overview'=>'Sales overview','sales'=>'Order report','rank'=>'Product sales','clients'=>'Top customers','history'=>'Order timeline','audit'=>'Activity log']
 ];
 $bcIcons=[
  'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ 'M9 5h12M9 12h12M9 19h12M2 5l2 2 3-4M2 12l2 2 3-4M2 19l2 2 3-4',
  'M4 8h16l1 13H3L4 8 M8 10V6a4 4 0 0 1 8 0v4',
  'M2 5h20v14H2zM2 10h20M6 15h4',
  'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4v4M14 20h2',
@@ -31,15 +32,23 @@ $bcIcons=[
 $bcActive=basename($_SERVER['SCRIPT_NAME'],'.php');
 if($bcActive==='operations')$bcActive=$view;
 $bcI=0;
+$bcShowFinance=($workRole??bcq("SELECT role FROM bc_admin_access WHERE admin_id=?",[(int)$_SESSION['admin_id']])->fetchColumn())==='Super Admin';
 ?>
+<link rel="stylesheet" href="workspace.css?v=3">
 <nav class="bc-side" id="bcSide" aria-label="Admin sections">
 <a class="bc-brand" href="index.php"><span></span>ButterCrunch</a>
 <?php foreach($bcSections as $bcGroup=>$bcLinks):?>
 <div class="bc-label"><?=$bcGroup?></div>
-<?php foreach($bcLinks as $bcKey=>$bcTitle):?>
+<?php foreach($bcLinks as $bcKey=>$bcTitle):
+if(!$bcShowFinance && in_array($bcKey,['upi','payments'],true)){ $bcI++; continue; }
+?>
 <a class="bc-route" href="<?=$bcGroup==='Workspace'?$bcKey.'.php':'operations.php?view='.$bcKey?>" <?=$bcKey===$bcActive?'aria-current="page"':''?>>
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="<?=$bcIcons[$bcI++]??$bcIcons[0]?>"/></svg><?=$bcTitle?></a>
 <?php endforeach;endforeach;?>
+<div class="bc-label">Customer care</div>
+<?php foreach (['storefront.php#tracking'=>'Order tracking','storefront.php#returns'=>'Return requests','storefront.php#moderation'=>'Reviews & Q&A','connections.php?section=contact'=>'Messages','connections.php?section=pins'=>'Delivery PINs','connections.php?section=feedback'=>'Feedback','connections.php?section=newsletter'=>'Newsletter','connections.php?section=search'=>'Search trends'] as $bcUrl=>$bcText):?>
+<a class="bc-route bc-shortcut" href="<?=$bcUrl?>"><?=sanitize($bcText)?></a>
+<?php endforeach ?>
 <div class="bc-label">Account</div><a class="bc-route" href="logout.php">Sign out →</a>
 </nav>
 <div id="bcShade"></div>
@@ -51,4 +60,4 @@ $bcI=0;
 <div><button type="button" id="bcTheme">Dark mode</button><a href="users.php?log=1">Customer activity</a><a href="users.php?status=archived">Recycle bin</a><a href="logout.php">Sign out</a></div></details>
 </div>
 <dialog id="bcPalette" aria-label="Search store"><div><input id="bcQuery" type="search" placeholder="Find a page, product, order or customer" aria-label="Search"><button type="button" aria-label="Close search">×</button></div><div id="bcMatches"></div></dialog>
-<script src="shell.js?v=3" defer></script>
+<script src="shell.js?v=5" defer></script>

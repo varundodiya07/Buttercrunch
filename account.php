@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $dest = 'account.php?tab=wishlist';
                 if ($task === 'save') {
                     bcCheck(bcq('SELECT id FROM products WHERE id=?', [$pid])->fetchColumn(), 'Product unavailable.');
-                    bcq('INSERT IGNORE INTO wishlist(user_id,product_id) VALUES(?,?)', [$uid, $pid]);
+                    bcq($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? 'INSERT INTO wishlist(user_id,product_id) VALUES(?,?) ON CONFLICT (user_id,product_id) DO NOTHING' : 'INSERT IGNORE INTO wishlist(user_id,product_id) VALUES(?,?)', [$uid, $pid]);
                 } else {
                     bcq('DELETE FROM wishlist WHERE user_id=? AND product_id=?', [$uid, $pid]);
                 }
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 bcq('UPDATE users SET name=?, phone=? WHERE id=?', [$name, $phone, $uid]);
                 $_SESSION['user_name'] = $name;
                 if ($bday !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $bday)) {
-                    bcq('INSERT INTO bc_user_preferences (user_id, birthday) VALUES (?,?) ON DUPLICATE KEY UPDATE birthday=VALUES(birthday)', [$uid, $bday]);
+                    bcq($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? 'INSERT INTO bc_user_preferences (user_id, birthday) VALUES (?,?) ON CONFLICT (user_id) DO UPDATE SET birthday=EXCLUDED.birthday' : 'INSERT INTO bc_user_preferences (user_id, birthday) VALUES (?,?) ON DUPLICATE KEY UPDATE birthday=VALUES(birthday)', [$uid, $bday]);
                 }
                 if (!empty($_FILES['avatar']['name']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
                     $ext = strtolower(pathinfo($_FILES['avatar']['name'], PATHINFO_EXTENSION));
@@ -121,10 +121,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         move_uploaded_file($_FILES['attachment']['tmp_name'], __DIR__ . '/uploads/' . $attach);
                     }
                     $tNum = 'TKT-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 4));
-                    bcq("INSERT INTO bc_tickets (user_id, ticket_number, order_id, category, subject, attachment, status) VALUES (?,?,?,?,?,?,'Open')", [
+                    $ticketStmt=bcq("INSERT INTO bc_tickets (user_id, ticket_number, order_id, category, subject, attachment, status) VALUES (?,?,?,?,?,?,'Open')" . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql' ? ' RETURNING id' : ''), [
                         $uid, $tNum, $orderId, substr($category, 0, 32), $subject, $attach
                     ]);
-                    $tid = (int)$pdo->lastInsertId();
+                    $tid = (int)($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql' ? $ticketStmt->fetchColumn() : $pdo->lastInsertId());
                     bcq('INSERT INTO bc_ticket_messages (ticket_id, body) VALUES (?,?)', [$tid, $body]);
                 } else {
                     bcCheck((bool)bcq('SELECT id FROM bc_tickets WHERE id=? AND user_id=?', [$pid, $uid])->fetchColumn(), 'Ticket not found.');
@@ -144,10 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             case 'save_preferences':
                 $dest = 'account.php?tab=privacy';
-                bcq("INSERT INTO bc_user_preferences (user_id, notif_orders, notif_offers, notif_newsletter, privacy_show_reviews, privacy_personalized)
-                     VALUES (?,?,?,?,?,?)
-                     ON DUPLICATE KEY UPDATE notif_orders=VALUES(notif_orders), notif_offers=VALUES(notif_offers), notif_newsletter=VALUES(notif_newsletter),
-                     privacy_show_reviews=VALUES(privacy_show_reviews), privacy_personalized=VALUES(privacy_personalized)", [
+                bcq('INSERT INTO bc_user_preferences (user_id, notif_orders, notif_offers, notif_newsletter, privacy_show_reviews, privacy_personalized) VALUES (?,?,?,?,?,?) ' . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? 'ON CONFLICT (user_id) DO UPDATE SET notif_orders=EXCLUDED.notif_orders, notif_offers=EXCLUDED.notif_offers, notif_newsletter=EXCLUDED.notif_newsletter, privacy_show_reviews=EXCLUDED.privacy_show_reviews, privacy_personalized=EXCLUDED.privacy_personalized' : 'ON DUPLICATE KEY UPDATE notif_orders=VALUES(notif_orders), notif_offers=VALUES(notif_offers), notif_newsletter=VALUES(notif_newsletter), privacy_show_reviews=VALUES(privacy_show_reviews), privacy_personalized=VALUES(privacy_personalized)'), [
                     $uid,
                     !empty($_POST['notif_orders']) ? 1 : 0,
                     !empty($_POST['notif_offers']) ? 1 : 0,

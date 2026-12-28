@@ -38,8 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $pdo->beginTransaction();
                 $hash = password_hash($password, PASSWORD_DEFAULT);
-                bcq("INSERT INTO users (name, email, phone, password, created_at) VALUES (?,?,?,?,NOW())", [$name, $email, $phone, $hash]);
-                $newUid = (int)$pdo->lastInsertId();
+                $insertStmt = bcq("INSERT INTO users (name, email, phone, password, created_at) VALUES (?,?,?,?,NOW())" . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? " RETURNING id" : ""), [$name, $email, $phone, $hash]);
+                $newUid = (int)($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? $insertStmt->fetchColumn() : $pdo->lastInsertId());
                 bcRecord($newUid);
 
                 $referredBy = null;

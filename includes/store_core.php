@@ -50,14 +50,19 @@ function bc_discount_pct(array $p): int {
 }
 
 function bc_image_url(?string $filename, string $fallback = 'assets/placeholder.svg'): string {
+    static $cache = [];
+    $key = (string)$filename . '|' . $fallback;
+    if (isset($cache[$key])) {
+        return $cache[$key];
+    }
     $file = basename((string)$filename);
     if ($file && $file !== 'default.jpg' && $file !== 'default-category.jpg' && $file !== 'default-avatar.png') {
         $path = __DIR__ . '/../uploads/' . $file;
         if (is_file($path)) {
-            return 'uploads/' . rawurlencode($file);
+            return $cache[$key] = 'uploads/' . rawurlencode($file);
         }
     }
-    return $fallback;
+    return $cache[$key] = $fallback;
 }
 
 function bc_gallery_list(array $product): array {
@@ -239,11 +244,12 @@ function bc_cart_merge_on_login(int $userId): void {
 }
 
 function bc_cart_persist_item(int $userId, int $pid, int $vid, int $qty, float $price, bool $selected = true): void {
+    global $pdo;
     if ($userId <= 0) return;
     try {
         bcq("INSERT INTO bc_cart_items (user_id, product_id, variant_id, quantity, selected, unit_price)
              VALUES (?,?,?,?,?,?)
-             ON DUPLICATE KEY UPDATE quantity = VALUES(quantity), selected = VALUES(selected)",
+             " . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql' ? 'ON CONFLICT (user_id, product_id, variant_id) DO UPDATE SET quantity=EXCLUDED.quantity, selected=EXCLUDED.selected' : 'ON DUPLICATE KEY UPDATE quantity=VALUES(quantity), selected=VALUES(selected)'),
             [$userId, $pid, $vid, $qty, $selected ? 1 : 0, $price]
         );
     } catch (Throwable $e) {}
@@ -469,12 +475,12 @@ function bc_get_recent_products(int $limit = 6, int $excludeId = 0): array {
     $ids = array_slice($ids, 0, $limit);
     if (!$ids) return [];
     $ph = implode(',', array_fill(0, count($ids), '?'));
-    $orderField = implode(',', $ids);
+    $orderField = 'CASE p.id ' . implode(' ', array_map(fn($id, $index) => 'WHEN ' . $id . ' THEN ' . $index, $ids, array_keys($ids))) . ' END';
     return bcq("SELECT p.*, c.name AS category_name, c.slug AS category_slug,
                 (SELECT ROUND(AVG(rating),1) FROM reviews WHERE product_id=p.id AND status='approved') AS avg_rating,
                 (SELECT COUNT(*) FROM reviews WHERE product_id=p.id AND status='approved') AS review_count
                 FROM products p LEFT JOIN categories c ON c.id=p.category_id
-                WHERE p.id IN ($ph) ORDER BY FIELD(p.id, $orderField)", $ids)->fetchAll(PDO::FETCH_ASSOC);
+                WHERE p.id IN ($ph) ORDER BY $orderField", $ids)->fetchAll(PDO::FETCH_ASSOC);
 }
 
 /**
@@ -527,23 +533,30 @@ function bc_notify_user(int $userId, string $title, string $body, string $link =
  * Record active session for logged-in customer
  */
 function bc_record_session(int $userId): void {
+    global $pdo;
     if ($userId <= 0) return;
     try {
         $sid = session_id();
         if (!$sid) return;
-        if (($_SESSION["active_bc_sid"]??null)===$sid && !bcq("SELECT id FROM bc_user_sessions WHERE user_id=? AND session_id=?",[$userId,$sid])->fetchColumn()){
-            unset($_SESSION["user_id"],$_SESSION["user_name"],$_SESSION["user_email"],$_SESSION["cart"],$_SESSION["bc_cart_synced"],$_SESSION["active_bc_sid"],$_SESSION["checkout_idempotency"],$_SESSION["bc_rev"]);
-            session_regenerate_id(true);
-            return;
+        if (($_SESSION["active_bc_sid"] ?? null) === $sid) {
+            if ((int)($_SESSION['bc_sess_ping'] ?? 0) > time() - 60) {
+                return;
+            }
+            if (!bcq("SELECT id FROM bc_user_sessions WHERE user_id=? AND session_id=?", [$userId, $sid])->fetchColumn()) {
+                unset($_SESSION["user_id"], $_SESSION["user_name"], $_SESSION["user_email"], $_SESSION["cart"], $_SESSION["bc_cart_synced"], $_SESSION["active_bc_sid"], $_SESSION["bc_sess_ping"], $_SESSION["checkout_idempotency"], $_SESSION["bc_rev"]);
+                session_regenerate_id(true);
+                return;
+            }
         }
         $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? 'Browser'), 0, 250);
         $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 60);
         bcq("INSERT INTO bc_user_sessions (user_id, session_id, user_agent, ip_address, last_active)
              VALUES (?,?,?,?,NOW())
-             ON DUPLICATE KEY UPDATE user_agent = VALUES(user_agent), ip_address = VALUES(ip_address), last_active = NOW()",
+             " . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? ' ON CONFLICT (user_id, session_id) DO UPDATE SET user_agent=EXCLUDED.user_agent, ip_address=EXCLUDED.ip_address, last_active=NOW()' : ' ON DUPLICATE KEY UPDATE user_agent=VALUES(user_agent), ip_address=VALUES(ip_address), last_active=NOW()'),
             [$userId, $sid, $ua, $ip]
         );
-        $_SESSION["active_bc_sid"]=$sid;
+        $_SESSION["active_bc_sid"] = $sid;
+        $_SESSION['bc_sess_ping'] = time();
     } catch (Throwable $e) {}
 }
 
@@ -580,9 +593,9 @@ function bc_render_product_card(array $p, array $wishlistIds = []): void {
     <article class="bc-card" data-product-id="<?= $id ?>">
         <div class="bc-card-media">
             <a href="<?= $url ?>" class="bc-card-img-link" aria-label="<?= sanitize($p['name']) ?>">
-                <img loading="lazy" src="<?= $img ?>" alt="<?= sanitize($p['name']) ?>" class="bc-img-primary">
+                <img loading="lazy" decoding="async" src="<?= $img ?>" alt="<?= sanitize($p['name']) ?>" class="bc-img-primary">
                 <?php if ($hoverImg): ?>
-                    <img loading="lazy" src="<?= $hoverImg ?>" alt="<?= sanitize($p['name']) ?> alternate view" class="bc-img-hover">
+                    <img loading="lazy" decoding="async" src="<?= $hoverImg ?>" alt="<?= sanitize($p['name']) ?> alternate view" class="bc-img-hover">
                 <?php endif; ?>
             </a>
 

@@ -1,4 +1,11 @@
 <?php
+// Report the residual in paise without reclassifying historical payments or fees.
+function bcUnitemizedPaise(array $order): int {
+    $paise = static fn(string $key): int => (int)round(100 * (float)($order[$key] ?? 0));
+    return $paise('total_amount') - $paise('subtotal') + $paise('discount')
+        - $paise('shipping_fee') - $paise('gift_wrap_fee');
+}
+
 // Call only in a transaction after locking the parent order.
 function bcRestoreOrder(int $id): void {
     foreach(bcq('SELECT product_id,variant_id,quantity FROM order_items WHERE order_id=? ORDER BY product_id,variant_id',[$id])->fetchAll() as $item){
@@ -12,6 +19,20 @@ function bcRestoreOrder(int $id): void {
         SELECT user_id,order_id,-points,'adjust','Order cancelled',expires_at FROM bc_loyalty_points
         WHERE order_id=? AND type='earn'",[$id]);
 }
+// Called while the order row is locked. Match both records written by upPaid().
+function bcRequireDispatchCredit(array $order): void {
+    if ($order['payment_method'] === 'COD') return;
+    $message = 'Verify the full UPI payment in Payments before processing this order.';
+    bcCheck($order['payment_method'] === 'UPI' && $order['payment_status'] === 'Paid'
+        && !empty($order['payment_reference']), $message);
+    $match = bcq("SELECT 1 FROM bc_upi_intents i
+        JOIN bc_payment_events e ON e.order_id=i.order_id AND e.kind='Collection'
+        WHERE i.order_id=? AND i.state='Paid' AND i.received_ref=?
+          AND i.amount=? AND i.amount>0 AND e.amount=i.amount AND e.receipt=? LIMIT 1",
+        [$order['id'], $order['payment_reference'], $order['total_amount'], 'UPI-'.$order['payment_reference']]);
+    bcCheck((bool)$match->fetchColumn(), $message);
+}
+
 function bcUpdateTracking(int $id,string $stage,string $courier,string $tracking):void {
     global $pdo;
     $states=['Order Placed'=>'Pending','Confirmed'=>'Processing','Processing'=>'Processing','Packed'=>'Processing','Ready to Dispatch'=>'Processing','Shipped'=>'Shipped','In Transit'=>'Shipped','Out for Delivery'=>'Shipped','Delivered'=>'Delivered'];
@@ -21,6 +42,7 @@ function bcUpdateTracking(int $id,string $stage,string $courier,string $tracking
     try{
         $row=bcq('SELECT * FROM orders WHERE id=? FOR UPDATE',[$id])->fetch();
         bcCheck($row && !in_array($row['order_status'],['Cancelled','Delivered'],true),'Order is closed or unavailable.');
+        if ($stage !== 'Order Placed') bcRequireDispatchCredit($row);
         $last=max((int)array_search($row['fulfillment_stage'],$keys,true),$row['order_status']==='Shipped'?5:($row['order_status']==='Processing'?1:0));
         bcCheck(array_search($stage,$keys,true)>=$last,'Tracking cannot move backwards.');
         $courier=$courier?:$row['courier_name'];

@@ -16,14 +16,18 @@ $baseSelect = "SELECT p.*, c.name AS category_name, c.slug AS category_slug,
 // 1. Banners
 $banners = bcq("SELECT * FROM bc_banners WHERE is_active=1 ORDER BY sort_order ASC, id ASC")->fetchAll(PDO::FETCH_ASSOC);
 
-// 2. Categories with real product counts
-$categories = bcq("SELECT c.*, COUNT(p.id) AS prod_count
-                   FROM categories c
-                   JOIN products p ON p.category_id = c.id
-                   GROUP BY c.id
-                   ORDER BY prod_count DESC, c.name ASC")->fetchAll(PDO::FETCH_ASSOC);
+// 2. Categories with real product counts (reused from header mega menu)
+$categories = array_values(array_filter($megaCats ?? [], fn($c) => (int)($c['product_count'] ?? 0) > 0));
+usort($categories, function ($a, $b) {
+    $cmp = (int)$b['product_count'] <=> (int)$a['product_count'];
+    return $cmp !== 0 ? $cmp : strcmp((string)$a['name'], (string)$b['name']);
+});
+foreach ($categories as &$catRef) {
+    $catRef['prod_count'] = (int)$catRef['product_count'];
+}
+unset($catRef);
 
-// 3. Flavour discovery derived strictly from real products
+// 3 & 4. Flavour discovery + budget tiers derived strictly from real products in one query
 $flavourMap = [
     'Chocolate' => ['label' => 'Belgian Chocolate', 'icon' => 'fa-cookie-bite', 'kw' => 'chocolate'],
     'Butter'    => ['label' => 'Pure Butter',       'icon' => 'fa-bread-slice', 'kw' => 'butter'],
@@ -32,10 +36,26 @@ $flavourMap = [
     'Dry Fruit' => ['label' => 'Roasted Nuts',      'icon' => 'fa-seedling',    'kw' => 'almond'],
     'Golden'    => ['label' => 'Classic Golden',    'icon' => 'fa-crown',       'kw' => 'golden'],
 ];
+$tierDefs = [
+    ['label' => 'Under ₹400',     'sub' => 'Everyday tea-time treats', 'min' => 0,      'max' => 399.99],
+    ['label' => '₹400 – ₹650',    'sub' => 'Signature tin favourites', 'min' => 400,    'max' => 650],
+    ['label' => 'Above ₹650',     'sub' => 'Grand & gourmet editions', 'min' => 650.01, 'max' => 999999],
+];
+$aggRow = bcq("SELECT
+    SUM(CASE WHEN p.flavour LIKE '%chocolate%' OR p.name LIKE '%chocolate%' OR c.name LIKE '%chocolate%' THEN 1 ELSE 0 END) AS f_chocolate,
+    SUM(CASE WHEN p.flavour LIKE '%butter%' OR p.name LIKE '%butter%' OR c.name LIKE '%butter%' THEN 1 ELSE 0 END) AS f_butter,
+    SUM(CASE WHEN p.flavour LIKE '%coconut%' OR p.name LIKE '%coconut%' OR c.name LIKE '%coconut%' THEN 1 ELSE 0 END) AS f_coconut,
+    SUM(CASE WHEN p.flavour LIKE '%oat%' OR p.name LIKE '%oat%' OR c.name LIKE '%oat%' THEN 1 ELSE 0 END) AS f_oat,
+    SUM(CASE WHEN p.flavour LIKE '%almond%' OR p.name LIKE '%almond%' OR c.name LIKE '%almond%' THEN 1 ELSE 0 END) AS f_almond,
+    SUM(CASE WHEN p.flavour LIKE '%golden%' OR p.name LIKE '%golden%' OR c.name LIKE '%golden%' THEN 1 ELSE 0 END) AS f_golden,
+    SUM(CASE WHEN COALESCE(NULLIF(p.discount_price,0),p.price) BETWEEN 0 AND 399.99 THEN 1 ELSE 0 END) AS t_0,
+    SUM(CASE WHEN COALESCE(NULLIF(p.discount_price,0),p.price) BETWEEN 400 AND 650 THEN 1 ELSE 0 END) AS t_1,
+    SUM(CASE WHEN COALESCE(NULLIF(p.discount_price,0),p.price) BETWEEN 650.01 AND 999999 THEN 1 ELSE 0 END) AS t_2
+    FROM products p LEFT JOIN categories c ON c.id=p.category_id")->fetch(PDO::FETCH_ASSOC) ?: [];
+
 $availableFlavours = [];
-foreach ($flavourMap as $fl => $meta) {
-    $cnt = (int)bcq("SELECT COUNT(*) FROM products p LEFT JOIN categories c ON c.id=p.category_id
-                     WHERE p.flavour LIKE ? OR p.name LIKE ? OR c.name LIKE ?", ["%{$meta['kw']}%", "%{$meta['kw']}%", "%{$meta['kw']}%"])->fetchColumn();
+foreach ($flavourMap as $meta) {
+    $cnt = (int)($aggRow['f_' . $meta['kw']] ?? 0);
     if ($cnt > 0) {
         $meta['count'] = $cnt;
         $meta['key'] = $meta['kw'];
@@ -43,15 +63,9 @@ foreach ($flavourMap as $fl => $meta) {
     }
 }
 
-// 4. Budget tiers derived strictly from real product prices
 $budgetTiers = [];
-$tierDefs = [
-    ['label' => 'Under ₹400',     'sub' => 'Everyday tea-time treats', 'min' => 0,   'max' => 399.99],
-    ['label' => '₹400 – ₹650',    'sub' => 'Signature tin favourites', 'min' => 400, 'max' => 650],
-    ['label' => 'Above ₹650',     'sub' => 'Grand & gourmet editions', 'min' => 650.01, 'max' => 999999],
-];
-foreach ($tierDefs as $td) {
-    $cnt = (int)bcq("SELECT COUNT(*) FROM products WHERE COALESCE(NULLIF(discount_price,0),price) BETWEEN ? AND ?", [$td['min'], $td['max']])->fetchColumn();
+foreach ($tierDefs as $idx => $td) {
+    $cnt = (int)($aggRow['t_' . $idx] ?? 0);
     if ($cnt > 0) {
         $td['count'] = $cnt;
         $budgetTiers[] = $td;
@@ -107,13 +121,13 @@ $flashActive = $flashEnabled && $flashEnd !== '' && strtotime($flashEnd) > time(
   <?php if (bc_section_visible('hero') && $banners): ?>
   <section class="bc-hero-section">
     <div class="bc-wrap">
-      <div class="bc-hero-slider">
+      <div class="bc-hero-slider" role="region" aria-label="Bakery highlights" aria-roledescription="carousel">
         <div class="bc-hero-track">
-          <?php foreach ($banners as $b): ?>
+          <?php foreach ($banners as $bi => $b): ?>
             <div class="bc-hero-slide <?= ($b['theme'] ?? 'warm') === 'dark' ? 'theme-dark' : '' ?>">
               <div class="bc-hero-copy">
                 <?php if (!empty($b['badge_text'])): ?>
-                  <span class="bc-hero-badge"><i class="fas fa-sparkles"></i> <?= sanitize($b['badge_text']) ?></span>
+                  <span class="bc-hero-badge"><i class="fas fa-wheat-awn"></i> <?= sanitize($b['badge_text']) ?></span>
                 <?php endif; ?>
                 <h1><?= sanitize($b['title']) ?></h1>
                 <?php if (!empty($b['subtitle'])): ?>
@@ -131,13 +145,14 @@ $flashActive = $flashEnabled && $flashEnd !== '' && strtotime($flashEnd) > time(
                 </div>
               </div>
               <div class="bc-hero-media">
-                <img src="<?= bc_image_url($b['image']) ?>" alt="<?= sanitize($b['title']) ?>">
+                <img <?= $bi === 0 ? 'fetchpriority="high"' : 'loading="lazy"' ?> decoding="async" src="<?= bc_image_url($b['image']) ?>" alt="<?= sanitize($b['title']) ?>">
               </div>
             </div>
           <?php endforeach; ?>
         </div>
         <?php if (count($banners) > 1): ?>
           <div class="bc-hero-controls">
+            <button type="button" class="bc-hero-toggle" aria-label="Pause slideshow" hidden><span aria-hidden="true">Ⅱ</span></button>
             <?php foreach ($banners as $idx => $b): ?>
               <button type="button" class="bc-hero-dot <?= $idx === 0 ? 'is-active' : '' ?>" aria-label="Slide <?= $idx + 1 ?>"></button>
             <?php endforeach; ?>
@@ -186,7 +201,7 @@ $flashActive = $flashEnabled && $flashEnd !== '' && strtotime($flashEnd) > time(
           <a href="products.php?category=<?= urlencode($c['slug']) ?>" class="bc-cat-card">
             <img loading="lazy" src="<?= bc_image_url($c['image']) ?>" alt="<?= sanitize($c['name']) ?>">
             <h3><?= sanitize($c['name']) ?></h3>
-            <span><?= (int)$c['prod_count'] ?> varieties</span>
+            <span><?= (int)$c['prod_count'] ?> <?= (int)$c['prod_count'] === 1 ? 'variety' : 'varieties' ?></span>
           </a>
         <?php endforeach; ?>
       </div>

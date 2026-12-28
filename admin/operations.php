@@ -79,7 +79,7 @@ if(isset($_GET['csv']) && !$error){
 ?>
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?=esc($pages[$view])?> · ButterCrunch</title><link rel="stylesheet" href="operations.css">
-<link rel="stylesheet" href="studio.css?v=4"><body class="bc ops"><?php require __DIR__."/shell.php"; ?><main><header><div><small>BUTTERCRUNCH &nbsp; / &nbsp; ADMIN</small><h1><?=$pages[$view]?></h1></div>
+<link rel="stylesheet" href="studio.css?v=5"><body class="bc ops"><?php require __DIR__."/shell.php"; ?><main><header><div><small>BUTTERCRUNCH &nbsp; / &nbsp; ADMIN</small><h1><?=$pages[$view]?></h1></div>
 <a class="btn" href="?<?=esc(http_build_query(compact('view','from','to','order')+['csv'=>1]))?>">Export CSV</a></header>
 <?php if($error||$flash): ?><p role="alert"><?=esc($error?:$flash)?></p><?php endif ?>
 <?php if($dated): ?><form><input type="hidden" name="view" value="<?=$view?>"><label>From <input type="date" name="from" value="<?=$from?>"></label><label>Through <input type="date" name="to" value="<?=$to?>"></label><button>Apply</button><a href="?view=<?=$view?>&amp;from=<?=$today?>">Today</a><a href="?view=<?=$view?>">Last 30 days</a></form><?php endif ?>
@@ -102,7 +102,7 @@ if(isset($_GET['csv']) && !$error){
 <?php if(!$rows): ?><p>No records for this selection.</p><?php else: ?>
 <div class="scroll"><table><thead><tr><?php foreach(array_keys($rows[0]) as $key): ?><th><?=esc($key)?></th><?php endforeach ?>
 <?php if(in_array($view,['overview','support','coupons'])): ?><th><?=$view==='overview'?'Daily comparison':'Manage'?></th><?php endif ?></tr></thead><tbody>
-<?php foreach($rows as $r): ?><tr><?php foreach($r as $key=>$value): ?>
+<?php foreach($rows as $r): ?><tr <?= $view==='support'?'id="ticket-'.(int)$r['id'].'"':'' ?>><?php foreach($r as $key=>$value): ?>
 <td class="<?=in_array($value,['Out','Low','Expired','Today'],true)||($key==='Expiry'&&$value<=date('Y-m-d',strtotime('+30 days')))?'warn':''?>"><?=in_array($key,['Sales','Cost','Total','Gross','Minimum','Discount','Amount'])?money($value):esc($value)?></td>
 <?php endforeach ?>
 <?php if($view==='overview'): ?><td><meter min="0" max="<?=$peak?>" value="<?=$r['Sales']?>"></meter></td>

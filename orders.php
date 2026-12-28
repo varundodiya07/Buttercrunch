@@ -196,6 +196,9 @@ require_once __DIR__ . '/includes/header.php';
             <div class="text-muted mt-1 mb-2"><?= nl2br(sanitize($ord['shipping_address'])) ?></div>
             <div class="d-flex justify-content-between"><span>Subtotal</span><span>₹<?= number_format((float)$ord['subtotal'], 2) ?></span></div>
             <?php if ((float)$ord['discount'] > 0): ?><div class="d-flex justify-content-between text-success"><span>Discount</span><span>−₹<?= number_format((float)$ord['discount'], 2) ?></span></div><?php endif; ?>
+            <?php foreach (['Delivery' => $ord['shipping_fee'] ?? 0, 'Gift wrap' => $ord['gift_wrap_fee'] ?? 0, 'Unitemized difference' => bcUnitemizedPaise($ord)/100] as $label => $value): ?>
+              <?php if ((float)$value != 0): ?><div class="d-flex justify-content-between"><span><?= $label ?></span><span><?= CURRENCY . number_format((float)$value, 2) ?></span></div><?php endif; ?>
+            <?php endforeach; ?>
             <div class="d-flex justify-content-between fw-bold fs-6 mt-1"><span>Total</span><span>₹<?= number_format((float)$ord['total_amount'], 2) ?></span></div>
           </div>
         </div>

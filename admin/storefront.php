@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'bakery_fssai', 'bakery_whatsapp', 'bakery_phone', 'bakery_email', 'bakery_address',
                 'payment_gateway_key_id'
             ];
-            $stmt = $pdo->prepare("INSERT INTO bc_store_settings (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)");
+            $stmt = $pdo->prepare($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? 'INSERT INTO bc_store_settings (setting_key, setting_value) VALUES (?,?) ON CONFLICT (setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value' : 'INSERT INTO bc_store_settings (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)');
             foreach (["free_delivery_threshold","standard_shipping_fee","express_shipping_fee","gift_wrap_fee"] as $fee) {
                 bcCheck(is_numeric($_POST[$fee]??null) && $_POST[$fee]>=0 && $_POST[$fee]<=1000000,"Check the delivery and gift fees.");
             }
@@ -149,17 +149,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $visMap = json_decode((string)bc_setting('section_visibility', '{}'), true) ?: [];
 $banners = bcq("SELECT * FROM bc_banners ORDER BY sort_order ASC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
 $products = bcq("SELECT id, name, image, flavour, eggless_verified, is_eggless, is_sugar_free, is_gluten_free, is_combo, is_family_pack, is_gift_hamper, shelf_life, allergens FROM products ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC);
-$reviews = bcq("SELECT r.*, p.name AS product_name, u.name AS customer_name FROM reviews r JOIN products p ON p.id=r.product_id JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 20")->fetchAll(PDO::FETCH_ASSOC);
-$qas = bcq("SELECT q.*, p.name AS product_name, u.name AS asker_name FROM bc_product_qa q JOIN products p ON p.id=q.product_id JOIN users u ON u.id=q.user_id ORDER BY q.id DESC LIMIT 20")->fetchAll(PDO::FETCH_ASSOC);
-$orderReqs = bcq("SELECT r.*, o.order_number, u.name AS customer_name FROM bc_order_requests r JOIN orders o ON o.id=r.order_id JOIN users u ON u.id=r.user_id ORDER BY r.id DESC LIMIT 20")->fetchAll(PDO::FETCH_ASSOC);
-$activeOrders = bcq("SELECT id, order_number, order_status, fulfillment_stage, courier_name, tracking_number FROM orders WHERE order_status NOT IN ('Delivered','Cancelled') ORDER BY id DESC LIMIT 30")->fetchAll(PDO::FETCH_ASSOC);
+$sfItem=max(0,(int)($_GET['item']??0));
+$sfFocus=$_GET['focus']??'';
+$reviews = bcq("SELECT r.*, p.name AS product_name, u.name AS customer_name FROM reviews r JOIN products p ON p.id=r.product_id JOIN users u ON u.id=r.user_id ORDER BY (r.id=?) DESC, r.id DESC LIMIT 20",[$sfFocus==='reviews'?$sfItem:0])->fetchAll(PDO::FETCH_ASSOC);
+$qas = bcq("SELECT q.*, p.name AS product_name, u.name AS asker_name FROM bc_product_qa q JOIN products p ON p.id=q.product_id JOIN users u ON u.id=q.user_id ORDER BY (q.id=?) DESC, q.id DESC LIMIT 20",[$sfFocus==='questions'?$sfItem:0])->fetchAll(PDO::FETCH_ASSOC);
+$orderReqs = bcq("SELECT r.*, o.order_number, u.name AS customer_name FROM bc_order_requests r JOIN orders o ON o.id=r.order_id JOIN users u ON u.id=r.user_id ORDER BY (r.id=?) DESC, r.id DESC LIMIT 20",[$sfFocus==='requests'?$sfItem:0])->fetchAll(PDO::FETCH_ASSOC);
+$activeOrders = bcq("SELECT id, order_number, order_status, fulfillment_stage, courier_name, tracking_number FROM orders WHERE order_status NOT IN ('Delivered','Cancelled') AND (payment_method='COD' OR payment_status='Paid') ORDER BY (id=?) DESC,id DESC LIMIT 30",[$sfFocus==='tracking'?$sfItem:0])->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Storefront Controls · ButterCrunch Admin</title>
-<link rel="stylesheet" href="studio.css?v=4">
+<link rel="stylesheet" href="studio.css?v=5">
 <style>
   .sf-card { background:#fff; border:1px solid #e6dfd5; border-radius:16px; padding:20px; margin-bottom:20px; }
   .sf-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
@@ -224,7 +226,7 @@ $activeOrders = bcq("SELECT id, order_number, order_status, fulfillment_stage, c
 
   <!-- 2. Granular Order Tracking Stages -->
   <section class="sf-card">
-    <h2>Granular Order Tracking &amp; Courier Sync</h2>
+    <h2 id="tracking">Order tracking &amp; delivery</h2>
     <form method="post" class="sf-grid" style="align-items:end;">
       <input type="hidden" name="csrf" value="<?= get_csrf_token() ?>">
       <input type="hidden" name="sf_action" value="update_order_tracking">
@@ -232,12 +234,14 @@ $activeOrders = bcq("SELECT id, order_number, order_status, fulfillment_stage, c
         <select name="order_id" required>
           <option value="">Select active order...</option>
           <?php foreach ($activeOrders as $ao): ?>
-            <option value="<?= (int)$ao['id'] ?>"><?= sanitize($ao['order_number'] . ' (' . $ao['order_status'] . ' / ' . ($ao['fulfillment_stage'] ?: 'Order Placed') . ')') ?></option>
+            <option value="<?= (int)$ao['id'] ?>" <?= $sfFocus==='tracking' && (int)$ao['id']===$sfItem?'selected':'' ?>
+              data-stage="<?=sanitize($ao['fulfillment_stage'] ?: ($ao['order_status']==='Pending'?'Order Placed':$ao['order_status']))?>"
+              data-courier="<?=sanitize($ao['courier_name']??'')?>" data-tracking="<?=sanitize($ao['tracking_number']??'')?>"><?= sanitize($ao['order_number'] . ' (' . $ao['order_status'] . ' / ' . ($ao['fulfillment_stage'] ?: 'Order Placed') . ')') ?></option>
           <?php endforeach; ?>
         </select>
       </label>
       <label class="sf-field">Fulfillment Milestone
-        <select name="fulfillment_stage">
+        <select name="fulfillment_stage" required><option value="">Choose next milestone</option>
           <?php foreach (['Order Placed','Confirmed','Processing','Packed','Ready to Dispatch','Shipped','In Transit','Out for Delivery','Delivered'] as $st): ?>
             <option value="<?= $st ?>"><?= $st ?></option>
           <?php endforeach; ?>
@@ -251,7 +255,7 @@ $activeOrders = bcq("SELECT id, order_number, order_status, fulfillment_stage, c
 
   <!-- 3. Homepage Banners -->
   <section class="sf-card">
-    <h2>Homepage Hero Banners</h2>
+    <h2 id="banners">Homepage Hero Banners</h2>
     <form method="post" enctype="multipart/form-data" class="sf-grid" style="align-items:end;margin-bottom:16px;">
       <input type="hidden" name="csrf" value="<?= get_csrf_token() ?>">
       <input type="hidden" name="sf_action" value="add_banner">
@@ -317,14 +321,14 @@ $activeOrders = bcq("SELECT id, order_number, order_status, fulfillment_stage, c
 
   <!-- 5. Return / Replacement / Refund Requests -->
   <section class="sf-card">
-    <h2>Customer Return, Replacement &amp; Refund Requests (<?= count($orderReqs) ?>)</h2>
+    <h2 id="returns">Customer Return, Replacement &amp; Refund Requests (<?= count($orderReqs) ?>)</h2>
     <?php if (!$orderReqs): ?><p>No return or issue requests yet.</p><?php else: ?>
     <table class="sf-tbl">
       <thead><tr><th>Order</th><th>Customer</th><th>Type &amp; Reason</th><th>Manage</th></tr></thead>
       <tbody>
         <?php foreach ($orderReqs as $rq): ?>
-        <tr>
-          <td><a href="payments.php?order=<?=(int)$rq['order_id']?>"><?= sanitize($rq['order_number']) ?> · Payments</a></td>
+        <tr id="requests-<?=(int)$rq['id']?>">
+          <td><?php if($bcShowFinance): ?><a href="payments.php?order=<?=(int)$rq['order_id']?>"><?= sanitize($rq['order_number']) ?> · Payments</a><?php else: ?><?=sanitize($rq['order_number'])?><?php endif ?></td>
           <td><?= sanitize($rq['customer_name']) ?></td>
           <td><strong><?= sanitize($rq['request_type']) ?></strong>: <?= sanitize($rq['reason']) ?><br><small><?= sanitize($rq['details']) ?></small></td>
           <td>
@@ -351,13 +355,13 @@ $activeOrders = bcq("SELECT id, order_number, order_status, fulfillment_stage, c
 
   <!-- 6. Reviews & Product Q&A Moderation -->
   <section class="sf-card">
-    <h2>Reviews &amp; Product Q&amp;A Moderation</h2>
+    <h2 id="moderation">Reviews &amp; Product Q&amp;A Moderation</h2>
     <?php if ($reviews): ?>
     <table class="sf-tbl" style="margin-bottom:16px;">
       <thead><tr><th>Product &amp; Customer</th><th>Review</th><th>Moderate / Reply</th></tr></thead>
       <tbody>
         <?php foreach ($reviews as $rv): ?>
-        <tr>
+        <tr id="reviews-<?=(int)$rv['id']?>">
           <td><strong><?= sanitize($rv['product_name']) ?></strong><br><small><?= sanitize($rv['customer_name']) ?> · <?= (int)$rv['rating'] ?>★</small></td>
           <td><?= sanitize($rv['comment']) ?></td>
           <td>
@@ -381,7 +385,7 @@ $activeOrders = bcq("SELECT id, order_number, order_status, fulfillment_stage, c
       <thead><tr><th>Product</th><th>Question</th><th>Answer</th></tr></thead>
       <tbody>
         <?php foreach ($qas as $qa): ?>
-        <tr>
+        <tr id="questions-<?=(int)$qa['id']?>">
           <td><?= sanitize($qa['product_name']) ?></td>
           <td><?= sanitize($qa['question']) ?></td>
           <td>

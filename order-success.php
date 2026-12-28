@@ -49,6 +49,8 @@ require_once __DIR__ . '/includes/header.php';
           <div>Subtotal: ₹<?= number_format((float)$order['subtotal'], 2) ?></div>
           <?php if ((float)$order['discount'] > 0): ?><div class="text-success">Discount: −₹<?= number_format((float)$order['discount'], 2) ?></div><?php endif; ?>
           <div>Delivery: ₹<?= number_format((float)($order['shipping_fee'] ?? 0), 2) ?></div>
+          <?php if ((float)($order['gift_wrap_fee'] ?? 0) > 0): ?><div>Gift wrap <?= CURRENCY . number_format((float)$order['gift_wrap_fee'], 2) ?></div><?php endif; ?>
+          <?php if ($diff = bcUnitemizedPaise($order)): ?><div>Unitemized difference <?= CURRENCY . number_format($diff/100, 2) ?></div><?php endif; ?>
           <div class="fs-5 fw-bold mt-1">Total: ₹<?= number_format((float)$order['total_amount'], 2) ?></div>
         </div>
       </div>

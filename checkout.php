@@ -111,14 +111,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         (order_number, user_id, subtotal, discount, total_amount, shipping_address, payment_method, order_status,
                          delivery_type, shipping_fee, gift_wrap_fee, gift_message, order_notes, coupon_code, payment_status,
                          estimated_delivery, idempotency_key, fulfillment_stage, created_at)
-                        VALUES (?,?,?,?,?,?,?,'Pending',?,?,?,?,?,?,'Pending',?,?, 'Order Placed', NOW())");
+                        VALUES (?,?,?,?,?,?,?,'Pending',?,?,?,?,?,?,'Pending',?,?, 'Order Placed', NOW())" . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql' ? ' RETURNING id' : ''));
                     $stmt->execute([
                         $orderNumber, $uid, $bag['subtotal'], $bag['discount'], $bag['grand_total'],
                         $combinedAddress, $paymentMethod, $deliveryType, $bag['shipping_fee'],
                         $bag['gift_wrap_fee'], $bag['gift_message'], $orderNotes, $couponCode,
                         $estDelivery, $idemKey
                     ]);
-                    $orderId = (int)$pdo->lastInsertId();
+                    $orderId = (int)($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql' ? $stmt->fetchColumn() : $pdo->lastInsertId());
 
                     $itemStmt = $pdo->prepare("INSERT INTO order_items (order_id, product_id, price, quantity, variant_id, variant_label) VALUES (?,?,?,?,?,?)");
                     $lockProd = $pdo->prepare("SELECT stock FROM products WHERE id=? FOR UPDATE");

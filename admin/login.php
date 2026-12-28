@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin sign in · ButterCrunch</title><link rel="stylesheet" href="studio.css?v=4"></head>
+<title>Admin sign in · ButterCrunch</title><link rel="stylesheet" href="studio.css?v=5"></head>
 <body class="signin">
 <aside><div class="bc-brand"><span></span>ButterCrunch</div><div class="biscuit" aria-hidden="true"></div>
 <h2>Every bite,<br>pure delight.</h2></aside>

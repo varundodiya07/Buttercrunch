@@ -22,16 +22,17 @@ $ingredient = trim((string)($_GET['ingredient'] ?? ''));
 $minRating = filter_var($_GET['rating'] ?? '', FILTER_VALIDATE_FLOAT);
 $minDisc = filter_var($_GET['discount'] ?? '', FILTER_VALIDATE_INT);
 
+$likeOp = $pdo && $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? 'ILIKE' : 'LIKE';
 $where = ['1=1'];
 $args = [];
 if ($q !== '') {
-    $where[] = "(p.name LIKE ? OR p.description LIKE ? OR p.ingredients LIKE ? OR COALESCE(p.flavour,'') LIKE ? OR c.name LIKE ?)";
+    $where[] = "(p.name {$likeOp} ? OR p.description {$likeOp} ? OR p.ingredients {$likeOp} ? OR COALESCE(p.flavour,'') {$likeOp} ? OR c.name {$likeOp} ?)";
     array_push($args, "%$q%", "%$q%", "%$q%", "%$q%", "%$q%");
 }
 if ($cat !== '') { $where[] = "c.slug = ?"; $args[] = $cat; }
-if ($flavour !== '') { $where[] = "(COALESCE(p.flavour,'') LIKE ? OR p.name LIKE ?)"; array_push($args, "%$flavour%", "%$flavour%"); }
+if ($flavour !== '') { $where[] = "(COALESCE(p.flavour,'') {$likeOp} ? OR p.name {$likeOp} ?)"; array_push($args, "%$flavour%", "%$flavour%"); }
 if ($weight !== '') { $where[] = "p.weight = ?"; $args[] = $weight; }
-if ($ingredient !== '') { $where[] = "p.ingredients LIKE ?"; $args[] = "%$ingredient%"; }
+if ($ingredient !== '') { $where[] = "p.ingredients {$likeOp} ?"; $args[] = "%$ingredient%"; }
 if ($min !== false && $min > 0) { $where[] = "COALESCE(NULLIF(p.discount_price,0),p.price) >= ?"; $args[] = $min; }
 if ($max !== false && $max > 0) { $where[] = "COALESCE(NULLIF(p.discount_price,0),p.price) <= ?"; $args[] = $max; }
 if (!empty($_GET['stock'])) $where[] = "p.stock > 0";

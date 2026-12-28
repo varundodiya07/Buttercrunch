@@ -21,6 +21,9 @@ function bc_add_col(PDO $pdo, string $table, string $column, string $definition)
 }
 
 function bc_run_migrations(PDO $pdo): void {
+    if (session_status() === PHP_SESSION_ACTIVE && (int)($_SESSION['bc_schema_ok'] ?? 0) >= BC_MIGRATED_VERSION) {
+        return;
+    }
     try {
         if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') {
             return;
@@ -28,6 +31,9 @@ function bc_run_migrations(PDO $pdo): void {
         $pdo->exec("CREATE TABLE IF NOT EXISTS `bc_versions` (`version` INT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $current = (int)($pdo->query("SELECT COALESCE(MAX(version), 0) FROM bc_versions")->fetchColumn() ?: 0);
         if ($current >= BC_MIGRATED_VERSION) {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION['bc_schema_ok'] = BC_MIGRATED_VERSION;
+            }
             return;
         }
 

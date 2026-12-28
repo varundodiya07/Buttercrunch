@@ -4,6 +4,9 @@ function opDate($date){
         && checkdate((int)substr($date,5,2),(int)substr($date,8),(int)$date);
 }
 function opTables(){
+    global $pdo;
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql') { bcq('SELECT 1 FROM bc_operations LIMIT 0'); bcq('SELECT 1 FROM bc_order_events LIMIT 0'); return; }
+
     bcq("CREATE TABLE IF NOT EXISTS bc_operations (
         id BIGINT AUTO_INCREMENT PRIMARY KEY, actor INT NOT NULL, kind VARCHAR(30) NOT NULL,
         ref_id INT NOT NULL, detail VARCHAR(500) NOT NULL, units INT NOT NULL DEFAULT 0,
@@ -31,17 +34,18 @@ function opApply($input){
     $amount=$input['amount']??'0';
     $date=$input['expires']??'';
     $today=(new DateTimeImmutable('now',new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
-    $lock=$pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' FOR UPDATE':'';
+    $lock=in_array($pdo->getAttribute(PDO::ATTR_DRIVER_NAME),['mysql','pgsql'],true)?' FOR UPDATE':'';
     opCheck(strlen($note)<=360 && preg_match('/^\d{1,8}(\.\d{1,2})?$/D',$amount));
     $pdo->beginTransaction();
     try {
         switch($action){
         case 'order':
-            $ordRow=bcq('SELECT order_status,user_id,order_number FROM orders WHERE id=?'.$lock,[$id])->fetch(PDO::FETCH_ASSOC);
+            $ordRow=bcq('SELECT * FROM orders WHERE id=?'.$lock,[$id])->fetch(PDO::FETCH_ASSOC);
             $old=$ordRow['order_status']??false;
             $next=$input['status']??'';
             $steps=['Pending'=>['Processing','Cancelled'],'Processing'=>['Shipped','Cancelled'],'Shipped'=>['Delivered']];
             opCheck(in_array($next,$steps[$old]??[],true),'Refresh the order and choose the next valid step.');
+            if($next!=='Cancelled') bcRequireDispatchCredit($ordRow);
             if($next==='Cancelled'){
                 bcRestoreOrder($id);
             }
@@ -69,8 +73,8 @@ function opApply($input){
             $pct=$input['percent']??'';
             opCheck(preg_match('/^[A-Z0-9_-]{3,40}$/D',$code) && preg_match('/^\d{1,3}(\.\d{1,2})?$/D',$pct)
                 && $pct>0 && $pct<=100 && opDate($date) && $date>=$today);
-            bcq("INSERT INTO coupons(code,discount_percentage,min_order_amount,expiry_date,status) VALUES(?,?,?,?,'active')",[$code,$pct,$amount,$date]);
-            opLog('Coupon',$pdo->lastInsertId(),"$code · $pct% off");
+            $couponStmt=bcq("INSERT INTO coupons(code,discount_percentage,min_order_amount,expiry_date,status) VALUES(?,?,?,?,'active')" . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql' ? ' RETURNING id' : ''),[$code,$pct,$amount,$date]);
+            opLog('Coupon',($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql' ? $couponStmt->fetchColumn() : $pdo->lastInsertId()),"$code · $pct% off");
             break;
         case 'toggle':
             $status=$input['status']??'';

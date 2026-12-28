@@ -72,7 +72,7 @@ $back=h(urlp(['view'=>null,'log'=>null]));
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Customers · <?=h(SITE_NAME)?></title><link rel="stylesheet" href="people.css"><script defer src="people.js"></script></head>
-<link rel="stylesheet" href="studio.css?v=4"><body class="bc people"><?php require __DIR__."/shell.php"; ?><main><header><div><small>ADMIN &nbsp; / &nbsp; CUSTOMERS</small><h1><?=$bin?'Recycle bin':'Customers'?></h1></div>
+<link rel="stylesheet" href="studio.css?v=5"><body class="bc people"><?php require __DIR__."/shell.php"; ?><main><header><div><small>ADMIN &nbsp; / &nbsp; CUSTOMERS</small><h1><?=$bin?'Recycle bin':'Customers'?></h1></div>
 <div class="tools"><a href="users.php?log=1">Activity log</a><a href="users.php?status=archived">Recycle bin</a><button onclick="print()">Print</button><button class="primary" id="new">＋ Add customer</button></div></header>
 <?php if(isset($_SESSION['notice'])): ?><p class="notice" role="status"><?=h($_SESSION['notice'])?></p><?php unset($_SESSION['notice']);endif?>
 <section class="stats"><?php foreach($statuses as $key=>$label):?>

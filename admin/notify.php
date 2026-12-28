@@ -66,7 +66,7 @@ $token=esc(get_csrf_token());
 ?>
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Send notification · <?=esc(SITE_NAME)?></title><link rel="stylesheet" href="operations.css">
-<link rel="stylesheet" href="studio.css?v=4">
+<link rel="stylesheet" href="studio.css?v=5">
 <style>
 .nf{display:grid;gap:14px;max-width:680px}
 .nf label{display:grid;gap:5px;font-weight:600;font-size:13px}

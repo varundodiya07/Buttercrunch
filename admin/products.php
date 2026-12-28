@@ -155,10 +155,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['name'])) {
                     $final_video = $video_filename;
 
                     $sql = "INSERT INTO products (category_id, name, slug, description, ingredients, nutrition_facts, weight, price, discount_price, stock, featured, best_seller, image, gallery, video) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') $sql .= ' RETURNING id';
                     $stmt = $pdo->prepare($sql);
                     $stmt->execute([$category_id, $name, $slug, $description, $ingredients, $nutrition_facts, $weight, $price, $discount_price, $stock, $featured, $best_seller, $final_image, $final_gallery, $final_video]);
                     
-                    $newId=(int)$pdo->lastInsertId();
+                    $newId = (int)($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? $stmt->fetchColumn() : $pdo->lastInsertId());
                     bcq("UPDATE products SET sku=? WHERE id=? AND sku IS NULL",["BC-CK-".str_pad((string)$newId,4,"0",STR_PAD_LEFT),$newId]);
                     $message = "Product added to the storefront.";
                 }
@@ -252,7 +253,7 @@ $low_stock_count = $pdo->query("SELECT COUNT(*) FROM products WHERE stock <= 5")
             color: #fff;
         }
     </style>
-<link rel="stylesheet" href="studio.css?v=4"></head><body class="bc legacy"><?php require __DIR__."/shell.php"; ?><div class="bc-page"><div><div>
+<link rel="stylesheet" href="studio.css?v=5"></head><body class="bc legacy"><?php require __DIR__."/shell.php"; ?><div class="bc-page"><div><div>
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 bg-white p-3 rounded-3 shadow-sm">
                 <div>
                     <h4 class="fw-bold text-dark mb-0"><i class="fas fa-cookie text-warning me-2"></i>Products</h4>

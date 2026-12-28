@@ -50,7 +50,7 @@ $pageDescription = $pageDescription ?? 'ButterCrunch Artisan Bakery — Handcraf
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/buttercrunch.css?v=2.1">
+  <link rel="stylesheet" href="assets/css/buttercrunch.css?v=4.2">
   <?php if (!empty($extraHeadHtml)) echo $extraHeadHtml; ?>
 </head>
 <body class="shop">
@@ -59,7 +59,7 @@ $pageDescription = $pageDescription ?? 'ButterCrunch Artisan Bakery — Handcraf
 <div class="bc-announce">
   <div class="bc-wrap bc-announce-inner">
     <div class="bc-announce-msg">
-      <i class="fas fa-sparkles"></i>
+      <i class="fas fa-truck-fast"></i>
       <span><?php $announcement=bc_setting("announcement_text",""); if(str_starts_with($announcement,"Free fresh delivery across India on orders")) $announcement="Free standard delivery from ₹".bc_setting("free_delivery_threshold",499)." · Check availability with your PIN"; echo sanitize($announcement); ?></span>
     </div>
     <div class="bc-announce-utils">
@@ -115,7 +115,7 @@ $pageDescription = $pageDescription ?? 'ButterCrunch Artisan Bakery — Handcraf
                 <img src="<?= bc_image_url($mc['image']) ?>" alt="<?= sanitize($mc['name']) ?>">
                 <div>
                   <strong><?= sanitize($mc['name']) ?></strong>
-                  <span><?= (int)$mc['product_count'] ?> varieties</span>
+                  <span><?= (int)$mc['product_count'] ?> <?= (int)$mc['product_count'] === 1 ? 'variety' : 'varieties' ?></span>
                 </div>
               </a>
             <?php endforeach; ?>

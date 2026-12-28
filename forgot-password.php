@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($user) {
                 $rawToken = bin2hex(random_bytes(24));
                 $tokenHash = hash('sha256', $rawToken);
-                bcq("INSERT INTO bc_password_resets (user_id, token_hash, expires_at) VALUES (?,?, DATE_ADD(NOW(), INTERVAL 30 MINUTE))", [(int)$user['id'], $tokenHash]);
+                bcq("INSERT INTO bc_password_resets (user_id, token_hash, expires_at) VALUES (?,?, CURRENT_TIMESTAMP + INTERVAL '30' MINUTE)", [(int)$user['id'], $tokenHash]);
                 $resetUrl = BASE_URL . 'forgot-password.php?token=' . urlencode($rawToken);
                 $isLocal = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
                 $notice = "Password recovery instructions generated (valid 30 minutes).";

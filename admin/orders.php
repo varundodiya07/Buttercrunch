@@ -115,7 +115,7 @@ $total_sales_value = $pdo->query("SELECT SUM(total_amount) FROM orders WHERE ord
             cursor: pointer;
         }
     </style>
-<link rel="stylesheet" href="studio.css?v=4"></head><body class="bc legacy"><?php require __DIR__."/shell.php"; ?><div class="bc-page"><div><div>
+<link rel="stylesheet" href="studio.css?v=5"></head><body class="bc legacy"><?php require __DIR__."/shell.php"; ?><div class="bc-page"><div><div>
             
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 bg-white p-3 rounded-3 shadow-sm">
                 <div>

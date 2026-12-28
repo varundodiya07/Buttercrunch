@@ -11,8 +11,13 @@ function bcLog($id,$event,$detail='',$actor=null){
 }
 function bcRecord($id){
  global $pdo;
- $verb=$pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite'?'INSERT OR IGNORE':'INSERT IGNORE';
- bcq("$verb INTO bc_people(user_id) VALUES(?)",[$id]);
+$driver=$pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+$verb=$driver==='sqlite'?'INSERT OR IGNORE':($driver==='pgsql'?'INSERT':'INSERT IGNORE');
+$suffix=$driver==='pgsql'?' ON CONFLICT DO NOTHING':'';
+if ($driver==='mysql') {
+    bcq("INSERT INTO bc_customer(user_id) VALUES(?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)",[$id]);
+}
+bcq("$verb INTO bc_people(user_id) VALUES(?)$suffix",[$id]);
 }
 function bcAllowed($r){
  return !$r || (!$r['archived'] && ($r['state']==='active'||($r['state']==='suspended' && $r['until_at'] && $r['until_at']<=bcnow())));
@@ -63,8 +68,11 @@ function bcChange(){
  $id=$op==='add'?0:(int)($_POST['id']??0);
  bcCheck(!bcq('SELECT id FROM users WHERE LOWER(email)=? AND id<>?',[$email,$id])->fetchColumn(),'Email already registered. Check the recycle bin too.');
  if(!$id&&$op==='add'){
- bcq('INSERT INTO users(name,email,phone,address,password,created_at) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)',[$name,$email,$phone,$addr,password_hash($pw,PASSWORD_DEFAULT)]);
- $id=(int)$pdo->lastInsertId();
+ $insertStmt=bcq('INSERT INTO users(name,email,phone,address,password,created_at) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)'.($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql'?' RETURNING id':''),[$name,$email,$phone,$addr,password_hash($pw,PASSWORD_DEFAULT)]);
+ $id=(int)($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql'?$insertStmt->fetchColumn():$pdo->lastInsertId());
+ if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql') {
+     bcq('INSERT INTO bc_user_preferences(user_id) VALUES(?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)',[$id]);
+ }
  }else{
  $old=bcq("SELECT email FROM users WHERE id=?".$lock,[$id])->fetchColumn();
  bcCheck($old&&!bcq('SELECT archived FROM bc_people WHERE user_id=?',[$id])->fetchColumn(),'Restore this account first.');

@@ -630,11 +630,41 @@
       const go = (i) => {
         cur = (i + dots.length) % dots.length;
         track.style.transform = `translateX(-${cur * 100}%)`;
-        dots.forEach((d, k) => d.classList.toggle('is-active', k === cur));
+        dots.forEach((d, k) => {
+          d.classList.toggle('is-active', k === cur);
+          d.setAttribute('aria-current', String(k === cur));
+          track.children[k].inert = k !== cur;
+        });
       };
       dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!reduced) setInterval(() => go(cur + 1), 6500);
+      const slider = track.parentElement;
+      const toggle = slider.querySelector('.bc-hero-toggle');
+      let paused = reduced, timer;
+      function schedule() {
+        clearInterval(timer);
+        if (!paused && !document.hidden && !slider.matches(':hover') && !track.contains(document.activeElement)) {
+          timer = setInterval(() => go(cur + 1), 6500);
+        }
+      }
+      function setPaused(value) {
+        paused = value;
+        if (toggle) {
+          toggle.hidden = false;
+          toggle.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
+          toggle.firstElementChild.textContent = paused ? '▶' : 'Ⅱ';
+        }
+        schedule();
+      }
+      toggle?.addEventListener('click', () => setPaused(!paused));
+      dots.forEach(dot => dot.addEventListener('click', () => setPaused(true)));
+      slider.addEventListener('mouseenter', schedule);
+      slider.addEventListener('mouseleave', schedule);
+      track.addEventListener('focusin', schedule);
+      track.addEventListener('focusout', () => setTimeout(schedule, 0));
+      document.addEventListener('visibilitychange', schedule);
+      go(0);
+      setPaused(reduced);
     }
 
     document.querySelectorAll('[data-countdown-end]').forEach(el => {
@@ -674,7 +704,7 @@
     }
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/buttercrunch/sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
   }
 

@@ -35,8 +35,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
             bcq('UPDATE product_variants SET price=?,stock=? WHERE id=?',[$price,$stock,$id]);
         }else{
             bcCheck(!bcq('SELECT id FROM product_variants WHERE product_id=? AND label=? AND weight=?',[$pid,$label,$weight])->fetchColumn(),'That pack already exists.');
-            bcq('INSERT INTO product_variants(product_id,label,weight,price,stock) VALUES(?,?,?,?,?)',[$pid,$label,$weight,$price,$stock]);
-            $id=$pdo->lastInsertId();
+            $variantStmt=bcq('INSERT INTO product_variants(product_id,label,weight,price,stock) VALUES(?,?,?,?,?)' . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql' ? ' RETURNING id' : ''),[$pid,$label,$weight,$price,$stock]);
+            $id=$pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='pgsql' ? $variantStmt->fetchColumn() : $pdo->lastInsertId();
         }
         opLog('Pack',$id,"Product #$pid · $label · $weight · ₹$price · $stock available");
     }elseif($section==='pins'){
@@ -50,7 +50,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
             bcCheck($value==='' || preg_match('/^\d{1,8}(\.\d{1,2})?$/D',$value),'Use a positive amount or zero, up to two decimals.');
             $rates[]=$value===''?null:$value;
         }
-        bcq('INSERT INTO bc_pincodes(pincode,city,state,delivery_days,express_available,cod_available,is_serviceable,standard_fee,express_fee,min_order,cod_limit) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE city=VALUES(city),state=VALUES(state),delivery_days=VALUES(delivery_days),express_available=VALUES(express_available),cod_available=VALUES(cod_available),is_serviceable=VALUES(is_serviceable),standard_fee=VALUES(standard_fee),express_fee=VALUES(express_fee),min_order=VALUES(min_order),cod_limit=VALUES(cod_limit)',[$pin,fieldValue('city',80),fieldValue('state',80),$days,(int)isset($_POST['express']),(int)isset($_POST['cod']),(int)isset($_POST['active']),...$rates]);
+        bcq('INSERT INTO bc_pincodes(pincode,city,state,delivery_days,express_available,cod_available,is_serviceable,standard_fee,express_fee,min_order,cod_limit) VALUES(?,?,?,?,?,?,?,?,?,?,?) ' . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? 'ON CONFLICT (pincode) DO UPDATE SET city=EXCLUDED.city,state=EXCLUDED.state,delivery_days=EXCLUDED.delivery_days,express_available=EXCLUDED.express_available,cod_available=EXCLUDED.cod_available,is_serviceable=EXCLUDED.is_serviceable,standard_fee=EXCLUDED.standard_fee,express_fee=EXCLUDED.express_fee,min_order=EXCLUDED.min_order,cod_limit=EXCLUDED.cod_limit' : 'ON DUPLICATE KEY UPDATE city=VALUES(city),state=VALUES(state),delivery_days=VALUES(delivery_days),express_available=VALUES(express_available),cod_available=VALUES(cod_available),is_serviceable=VALUES(is_serviceable),standard_fee=VALUES(standard_fee),express_fee=VALUES(express_fee),min_order=VALUES(min_order),cod_limit=VALUES(cod_limit)'),[$pin,fieldValue('city',80),fieldValue('state',80),$days,(int)isset($_POST['express']),(int)isset($_POST['cod']),(int)isset($_POST['active']),...$rates]);
         opLog('Delivery',$pin,'PIN settings updated');
     }elseif($section==='contact'){
         bcq("UPDATE contact_messages SET status='Read' WHERE id=?",[$id]);
@@ -76,7 +76,7 @@ $rows=bcq(match($section){
 function startLinkForm($id=0){echo '<form method="post"><input type="hidden" name="csrf" value="'.get_csrf_token().'"><input type="hidden" name="id" value="'.(int)$id.'">';}
 ?>
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Store links · ButterCrunch</title><link rel="stylesheet" href="operations.css"><link rel="stylesheet" href="studio.css?v=4">
+<title>Store links · ButterCrunch</title><link rel="stylesheet" href="operations.css"><link rel="stylesheet" href="studio.css?v=5">
 <body class="bc ops"><?php require __DIR__.'/shell.php';?><main><small>STORE LINKS</small><h1><?=$sections[$section]?></h1>
 <div class="tasks"><?php foreach($sections as $k=>$label):?><a href="?section=<?=$k?>"><?=$label?></a><?php endforeach?></div>
 <?php if($notice):?><p role="alert"><?=sanitize($notice)?></p><?php endif?>
@@ -96,7 +96,7 @@ function startLinkForm($id=0){echo '<form method="post"><input type="hidden" nam
 <?php elseif($section==='reports'):?><a href="storefront.php">Manage reviews →</a><?php endif?>
 <section><header><h2><?=count($rows)?> records</h2><input type="search" id="lookup" placeholder="Filter rows"></header>
 <?php if($rows):?><div class="scroll"><table><thead><tr><?php foreach(array_keys($rows[0]) as $col):?><th><?=sanitize(str_replace('_',' ',$col))?></th><?php endforeach?><th></th></tr></thead><tbody>
-<?php foreach($rows as $r):?><tr><?php foreach($r as $v):?><td><?=sanitize($v??"—")?></td><?php endforeach?><td>
+<?php foreach($rows as $r):?><tr <?= in_array($section,['packs','contact'],true)?'id="'.($section==='packs'?'pack':'contact').'-'.(int)$r['id'].'"':'' ?>><?php foreach($r as $v):?><td><?=sanitize($v??"—")?></td><?php endforeach?><td>
 <?php if($section==='packs'):startLinkForm($r['id']);?>
 <input type="hidden" name="product" value="<?=$r['product_id']?>"><input type="hidden" name="label" value="<?=sanitize($r['label'])?>"><input type="hidden" name="weight" value="<?=sanitize($r['weight'])?>"><input type="hidden" name="previous" value="<?=$r['stock']?>">
 <label>Price ₹ <input type="number" name="price" min=".01" step=".01" required value="<?=$r['price']?>"></label><label>Stock <input type="number" name="stock" min="0" required value="<?=$r['stock']?>"></label><button>Update</button></form>

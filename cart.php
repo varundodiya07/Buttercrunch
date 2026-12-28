@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$uid) {
                 $error = "Please sign in to save items for later.";
             } else {
-                bcq("INSERT IGNORE INTO bc_saved_for_later (user_id, product_id, variant_id) VALUES (?,?,?)", [$uid, $pid, $vid]);
+                bcq($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? 'INSERT INTO bc_saved_for_later (user_id, product_id, variant_id) VALUES (?,?,?) ON CONFLICT (user_id, product_id, variant_id) DO NOTHING' : 'INSERT IGNORE INTO bc_saved_for_later (user_id, product_id, variant_id) VALUES (?,?,?)', [$uid, $pid, $vid]);
                 unset($_SESSION['cart'][$key]);
                 bc_cart_remove_item($uid, $pid, $vid);
                 $message = "Moved item to Saved for Later.";
@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$uid) {
                 $error = "Please sign in to move items to your wishlist.";
             } else {
-                bcq("INSERT IGNORE INTO wishlist (user_id, product_id) VALUES (?,?)", [$uid, $pid]);
+                bcq($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? 'INSERT INTO wishlist (user_id, product_id) VALUES (?,?) ON CONFLICT (user_id, product_id) DO NOTHING' : 'INSERT IGNORE INTO wishlist (user_id, product_id) VALUES (?,?)', [$uid, $pid]);
                 unset($_SESSION['cart'][$key]);
                 bc_cart_remove_item($uid, $pid, $vid);
                 $message = "Moved item to your Wishlist.";

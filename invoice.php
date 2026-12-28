@@ -87,6 +87,9 @@ if (($_GET['format'] ?? 'pdf') !== 'html') {
     <?php if ((float)$order['discount'] > 0): ?><div class="d-flex justify-content-between small mb-1 text-success"><span>Coupon Discount</span><span>-₹<?= number_format((float)$order['discount'], 2) ?></span></div><?php endif; ?>
     <?php if ((float)($order['shipping_fee'] ?? 0) > 0): ?><div class="d-flex justify-content-between small mb-1"><span>Delivery Fee</span><span>₹<?= number_format((float)$order['shipping_fee'], 2) ?></span></div><?php endif; ?>
     <?php if ((float)($order['gift_wrap_fee'] ?? 0) > 0): ?><div class="d-flex justify-content-between small mb-1"><span>Gift Wrap</span><span>₹<?= number_format((float)$order['gift_wrap_fee'], 2) ?></span></div><?php endif; ?>
+    <?php if ($diff = bcUnitemizedPaise($order)): ?>
+    <div class="d-flex justify-content-between small mb-1"><span>Unitemized difference</span><span><?= CURRENCY . number_format($diff/100, 2) ?></span></div>
+    <?php endif; ?>
     <hr><div class="d-flex justify-content-between fw-bold fs-5"><span>Grand Total</span><span>₹<?= number_format((float)$order['total_amount'], 2) ?></span></div>
   </div>
   <div class="mt-4 d-print-none d-flex gap-2">

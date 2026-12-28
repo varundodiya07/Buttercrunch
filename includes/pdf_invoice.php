@@ -100,6 +100,11 @@ function bc_output_invoice_pdf(array $order, array $items, array $customer): voi
         $y -= 14;
     }
 
+    if ($diff = bcUnitemizedPaise($order)) {
+        $addText(340, $y, 10, 'Unitemized difference:');
+        $addText(475, $y, 10, 'Rs. ' . number_format($diff/100, 2));
+        $y -= 14;
+    }
     $addLine(320, $y + 4, 550, $y + 4);
     $y -= 12;
     $addText(340, $y, 12, 'Grand Total:', true);

@@ -139,3 +139,21 @@ body.bc{padding-left:0}.bc .bc-top{left:0}.bc-top #bcMenu{display:block}.bc .bc-
  .night .bc-order em:not(.Delivered,.Cancelled,.Pending){color:#392715}
  .night #bcPalette a:hover{background:#fff0d8}
 }
+
+/* Store workspace */
+.bc .bc-side { background:linear-gradient(165deg,#311e17,#1e1512 76%); scrollbar-width:thin; scrollbar-color:#715344 transparent; }
+.bc .bc-route[aria-current="page"] { background:#ffca72; color:#321b14; font-weight:650; }
+.bc .bc-route[aria-current="page"] svg { color:inherit; }
+.bc .bc-top { box-shadow:0 4px 18px #49210b08; }
+.bc :focus-visible,.signin :focus-visible { outline:3px solid #c27728; outline-offset:3px; }
+.signin { background:radial-gradient(ellipse at top right,#ffe7bb77,transparent 54%),#fcf8ef; }
+.signin main { width:min(90%,470px); background:#fffdfa; border:1px solid #eadfcc; padding:clamp(24px,3.5vw,46px); border-radius:24px; box-shadow:0 16px 56px #4a290c0e; }
+.signin main h1 { font:700 clamp(32px,3.1vw,44px)/1.12 Georgia,serif; color:#321b14!important; }
+.signin main .eyebrow { font-size:11px; text-transform:uppercase; letter-spacing:.15em; font-weight:700; color:#8c491f; }
+.signin main a,.signin main p:not([role]) { color:#685545; }
+.signin input { font-size:16px; }
+@media(max-width:640px) {
+ .signin main { margin:28px auto; }
+ .bc .bc-route { min-height:44px; }
+ .bc main :is(input,select,textarea) { font-size:16px; max-width:100%; }
+}
