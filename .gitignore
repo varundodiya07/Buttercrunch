@@ -1,7 +1,6 @@
 # Local secrets and future database backups
 .env
 .env.*
-.vercel/
 backups/
 *.pem
 *.key

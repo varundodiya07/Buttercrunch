@@ -1,0 +1,24 @@
+{
+  "name": "buttercrunch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ButterCrunch Artisan Biscuits & Luxury Bakery E-Commerce Store (XAMPP PHP 8.2 + MySQL)",
+  "scripts": {
+    "lint:js": "node --check assets/js/buttercrunch.js && node --check sw.js && node --check assets/bcup/pay.js",
+    "lint:php": "powershell -NoProfile -Command \"Get-ChildItem -Filter *.php -Recurse | Where-Object { $_.FullName -notmatch '\\\\backups\\\\|\\\\database\\\\' } | ForEach-Object { C:\\xampp\\php\\php.exe -l $_.FullName }\"",
+    "check": "npm run lint:js && npm run lint:php",
+    "reconcile:upi": "C:\\xampp\\php\\php.exe reconcile-upi.php"
+  },
+  "keywords": [
+    "buttercrunch",
+    "ecommerce",
+    "bakery",
+    "php",
+    "mysql"
+  ],
+  "author": "ButterCrunch",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

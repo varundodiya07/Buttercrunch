@@ -3,7 +3,7 @@ Options -Indexes
     Require all denied
 </FilesMatch>
 # Prevent web access to repository and deployment metadata.
-RedirectMatch 404 "(?i)(^|/)\.(git|svn|hg|vercel)(/|$)"
+RedirectMatch 404 "(?i)(^|/)\.(git|svn|hg)(/|$)"
 <FilesMatch "^\.">
 Require all denied
 </FilesMatch>

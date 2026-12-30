@@ -3,12 +3,8 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set("session.use_strict_mode","1");
     ini_set("session.gc_maxlifetime","86400");
     session_name('BCSESSID');
-    $bcBaseUrl = getenv('BC_BASE_URL');
-    $bcBasePath = $bcBaseUrl ? parse_url($bcBaseUrl, PHP_URL_PATH) : '/buttercrunch/';
-    $bcBasePath = is_string($bcBasePath) ? trim($bcBasePath, '/') : '';
-    $bcCookiePath = ($bcBaseUrl && $bcBasePath !== '') ? '/' . $bcBasePath . '/' : '/';
-    $bcHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($bcBaseUrl && strtolower((string) parse_url($bcBaseUrl, PHP_URL_SCHEME)) === 'https');
-    session_set_cookie_params(['httponly' => true, 'secure' => $bcHttps, 'samesite' => 'Lax', 'path' => $bcCookiePath]);
+    $bcHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    session_set_cookie_params(['httponly' => true, 'secure' => $bcHttps, 'samesite' => 'Lax', 'path' => '/']);
     session_start();
 }
 
@@ -18,7 +14,7 @@ define('SHOP_FREE', 499);
 define('SHOP_SHIPPING', 49);
 define('SITE_NAME', 'ButterCrunch');
 define('SITE_TAGLINE', 'Every Bite, Pure Delight.');
-define('BASE_URL', rtrim(getenv('BC_BASE_URL') ?: 'http://localhost/buttercrunch','/').'/');
+define('BASE_URL', 'http://localhost/buttercrunch/');
 define('CURRENCY', '₹');
 
 // CSRF Token Generation
