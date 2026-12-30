@@ -7,3 +7,10 @@ backups/
 *.p12
 *.pfx
 *.dump
+
+!.env.example
+.vercel/
+node_modules/
+*.sql
+*.zip
+*.log
