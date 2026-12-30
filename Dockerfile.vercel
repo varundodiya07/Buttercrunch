@@ -1,0 +1,42 @@
+FROM php:8.3-apache-bookworm
+WORKDIR /var/www/html
+RUN docker-php-ext-install pdo_mysql mysqli && a2enmod headers rewrite
+COPY *.php sw.js manifest.webmanifest offline.html ./
+COPY admin/ admin/
+COPY assets/ assets/
+COPY config/ config/
+COPY includes/ includes/
+COPY uploads/ uploads/
+RUN set -eu; \
+    test -s /etc/ssl/certs/ca-certificates.crt; \
+    cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"; \
+    sed -i 's|^[$]bcBasePath = .*;|$bcBasePath = "/";|' config/config.php; \
+    php -l config/config.php; php -l config/database.php; \
+    printf '%s\n' 'display_errors=Off' 'log_errors=On' 'error_log=/proc/self/fd/2' 'session.save_path=/tmp' > "$PHP_INI_DIR/conf.d/store.ini"
+COPY <<'EOF' /etc/apache2/conf-enabled/store.conf
+ServerName localhost
+ServerTokens Prod
+ServerSignature Off
+SetEnv HTTPS on
+Header always set X-Content-Type-Options nosniff
+<Directory /var/www/html>
+    Options -Indexes -MultiViews
+    AllowOverride None
+    DirectoryIndex index.php
+    RewriteEngine On
+    RewriteRule ^buttercrunch/(.*)$ /$1 [END]
+</Directory>
+<DirectoryMatch "(?i)^/var/www/html/(config|includes|backups|database)(/|$)">
+    Require all denied
+</DirectoryMatch>
+<FilesMatch "(?i)(^\.|^reconcile-upi\.php$|\.(sql|log|env|bak|zip|ini|old|dump|inc|phtml|phar)(\.|$))">
+    Require all denied
+</FilesMatch>
+<DirectoryMatch "(?i)^/var/www/html/(assets|uploads)(/|$)">
+    <FilesMatch "(?i)\.php">
+        Require all denied
+    </FilesMatch>
+</DirectoryMatch>
+EOF
+RUN apache2ctl configtest
+EXPOSE 80
