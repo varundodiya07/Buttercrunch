@@ -627,24 +627,33 @@
     const dots = [...document.querySelectorAll('.bc-hero-dot')];
     if (track && dots.length > 1) {
       let cur = 0;
+      const slider = track.parentElement;
+      const toggle = slider.querySelector('.bc-hero-toggle');
+      const prevBtn = slider.querySelector('.bc-hero-arrow.is-prev');
+      const nextBtn = slider.querySelector('.bc-hero-arrow.is-next');
       const go = (i) => {
         cur = (i + dots.length) % dots.length;
         track.style.transform = `translateX(-${cur * 100}%)`;
         dots.forEach((d, k) => {
           d.classList.toggle('is-active', k === cur);
           d.setAttribute('aria-current', String(k === cur));
-          track.children[k].inert = k !== cur;
+          const slide = track.children[k];
+          if (slide) {
+            slide.inert = k !== cur;
+            const vid = slide.querySelector('video');
+            if (vid) {
+              if (k === cur) vid.play().catch(() => {});
+              else vid.pause();
+            }
+          }
         });
       };
-      dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const slider = track.parentElement;
-      const toggle = slider.querySelector('.bc-hero-toggle');
       let paused = reduced, timer;
       function schedule() {
         clearInterval(timer);
         if (!paused && !document.hidden && !slider.matches(':hover') && !track.contains(document.activeElement)) {
-          timer = setInterval(() => go(cur + 1), 6500);
+          timer = setInterval(() => go(cur + 1), 4500);
         }
       }
       function setPaused(value) {
@@ -656,8 +665,16 @@
         }
         schedule();
       }
+      dots.forEach((d, k) => d.addEventListener('click', () => { go(k); schedule(); }));
+      prevBtn?.addEventListener('click', () => { go(cur - 1); schedule(); });
+      nextBtn?.addEventListener('click', () => { go(cur + 1); schedule(); });
+      let touchStartX = 0;
+      slider.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+      slider.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(dx) > 45) { go(dx < 0 ? cur + 1 : cur - 1); schedule(); }
+      }, { passive: true });
       toggle?.addEventListener('click', () => setPaused(!paused));
-      dots.forEach(dot => dot.addEventListener('click', () => setPaused(true)));
       slider.addEventListener('mouseenter', schedule);
       slider.addEventListener('mouseleave', schedule);
       track.addEventListener('focusin', schedule);

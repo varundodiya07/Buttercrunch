@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 if (is_logged_in()) {
     header("Location: account.php");
@@ -13,52 +14,48 @@ $phone = '';
 $refInput = trim((string)($_GET['ref'] ?? ($_POST['referral_code'] ?? '')));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!verify_csrf($_POST['csrf_token'] ?? '')) {
-        $error = "Security token expired. Please refresh and try again.";
+    $name = sanitize($_POST['name'] ?? '');
+    $email = strtolower(trim((string)($_POST['email'] ?? '')));
+    $phone = preg_replace('/\s+/', '', (string)($_POST['phone'] ?? ''));
+    $password = $_POST['password'] ?? '';
+    $confirm = $_POST['confirm_password'] ?? '';
+
+    if ($name === '' || $email === '' || $password === '' || $confirm === '') {
+        $error = "Please fill in all mandatory fields.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = "Please enter a valid email address.";
+    } elseif ($phone !== '' && !preg_match('/^(?:\+91|91)?[6-9]\d{9}$/', $phone)) {
+        $error = "Please enter a valid 10-digit Indian mobile number.";
+    } elseif (strlen($password) < 6) {
+        $error = "Password must be at least 6 characters long.";
+    } elseif ($password !== $confirm) {
+        $error = "Passwords do not match.";
+    } elseif (bcq("SELECT id FROM users WHERE LOWER(email)=? LIMIT 1", [$email])->fetchColumn()) {
+        $error = "This email is already registered. Please sign in.";
     } else {
-        $name = sanitize($_POST['name'] ?? '');
-        $email = strtolower(trim((string)($_POST['email'] ?? '')));
-        $phone = preg_replace('/\s+/', '', (string)($_POST['phone'] ?? ''));
-        $password = $_POST['password'] ?? '';
-        $confirm = $_POST['confirm_password'] ?? '';
+        try {
+            $pdo->beginTransaction();
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+            $insertStmt = bcq("INSERT INTO users (name, email, phone, password, created_at) VALUES (?,?,?,?,NOW())" . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? " RETURNING id" : ""), [$name, $email, $phone, $hash]);
+            $newUid = (int)($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? $insertStmt->fetchColumn() : $pdo->lastInsertId());
+            bcRecord($newUid);
 
-        if ($name === '' || $email === '' || $password === '' || $confirm === '') {
-            $error = "Please fill in all mandatory fields.";
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $error = "Please enter a valid email address.";
-        } elseif ($phone !== '' && !preg_match('/^(?:\+91|91)?[6-9]\d{9}$/', $phone)) {
-            $error = "Please enter a valid 10-digit Indian mobile number.";
-        } elseif (strlen($password) < 6) {
-            $error = "Password must be at least 6 characters long.";
-        } elseif ($password !== $confirm) {
-            $error = "Passwords do not match.";
-        } elseif (bcq("SELECT id FROM users WHERE LOWER(email)=? LIMIT 1", [$email])->fetchColumn()) {
-            $error = "This email is already registered. Please sign in.";
-        } else {
-            try {
-                $pdo->beginTransaction();
-                $hash = password_hash($password, PASSWORD_DEFAULT);
-                $insertStmt = bcq("INSERT INTO users (name, email, phone, password, created_at) VALUES (?,?,?,?,NOW())" . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? " RETURNING id" : ""), [$name, $email, $phone, $hash]);
-                $newUid = (int)($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? $insertStmt->fetchColumn() : $pdo->lastInsertId());
-                bcRecord($newUid);
-
-                $referredBy = null;
-                if ($refInput !== '') {
-                    $referredBy = bcq("SELECT user_id FROM bc_user_preferences WHERE referral_code=? LIMIT 1", [strtoupper($refInput)])->fetchColumn() ?: null;
-                }
-                $prefix = substr(preg_replace('/[^A-Z]/', '', strtoupper($name)) ?: 'BC', 0, 4);
-                $myRef = $prefix . str_pad((string)$newUid, 3, '0', STR_PAD_LEFT) . strtoupper(substr(bin2hex(random_bytes(2)), 0, 3));
-                bcq("INSERT INTO bc_user_preferences (user_id, referral_code, referred_by) VALUES (?,?,?)", [$newUid, $myRef, $referredBy]);
-
-                bc_notify_user($newUid, 'Welcome to ButterCrunch!', 'Your bakery account is ready. Explore freshly baked butter biscuits & active coupons.', 'products.php');
-                $pdo->commit();
-
-                header("Location: login.php?registered=1");
-                exit();
-            } catch (Throwable $e) {
-                if ($pdo->inTransaction()) $pdo->rollBack();
-                $error = "Registration failed. Please try again.";
+            $referredBy = null;
+            if ($refInput !== '') {
+                $referredBy = bcq("SELECT user_id FROM bc_user_preferences WHERE referral_code=? LIMIT 1", [strtoupper($refInput)])->fetchColumn() ?: null;
             }
+            $prefix = substr(preg_replace('/[^A-Z]/', '', strtoupper($name)) ?: 'BC', 0, 4);
+            $myRef = $prefix . str_pad((string)$newUid, 3, '0', STR_PAD_LEFT) . strtoupper(substr(bin2hex(random_bytes(2)), 0, 3));
+            bcq("INSERT INTO bc_user_preferences (user_id, referral_code, referred_by) VALUES (?,?,?)", [$newUid, $myRef, $referredBy]);
+
+            bc_notify_user($newUid, 'Welcome to ButterCrunch!', 'Your bakery account is ready. Explore freshly baked butter biscuits & active coupons.', 'products.php');
+            $pdo->commit();
+
+            header("Location: login.php?registered=1");
+            exit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            $error = "Registration failed. Please try again.";
         }
     }
 }

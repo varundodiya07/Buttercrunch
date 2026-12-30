@@ -65,6 +65,11 @@ function bc_image_url(?string $filename, string $fallback = 'assets/placeholder.
     return $cache[$key] = $fallback;
 }
 
+function bc_is_video_file(?string $filename): bool {
+    $ext = strtolower(pathinfo((string)$filename, PATHINFO_EXTENSION));
+    return in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg'], true);
+}
+
 function bc_gallery_list(array $product): array {
     $media = [];
     $primary = !empty($product['image']) ? $product['image'] : '';

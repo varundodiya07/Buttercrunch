@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'buttercrunch-' + self.registration.scope;
-const CACHE_NAME = CACHE_PREFIX + 'v4.2';
+const CACHE_NAME = CACHE_PREFIX + 'v4.3';
 const PRECACHE = [
   './offline.html',
   './assets/placeholder.svg',

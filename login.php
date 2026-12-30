@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 if (is_logged_in()) {
     header("Location: " . (!empty($_SESSION['cart']) ? "checkout.php" : "account.php"));
@@ -13,38 +14,35 @@ elseif (isset($_GET['logged_out'])) $success = "You have been signed out safely.
 elseif (isset($_GET['reset'])) $success = "Password updated! Sign in with your new password.";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!verify_csrf($_POST['csrf_token'] ?? '')) {
-        $error = "Security token expired. Please refresh and try again.";
-    } else {
-        $email = strtolower(trim((string)($_POST['email'] ?? '')));
-        $password = $_POST['password'] ?? '';
-        $ipKey = hash('sha256', $email . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $email = strtolower(trim((string)($_POST['email'] ?? '')));
+    $password = $_POST['password'] ?? '';
+    $ipKey = hash('sha256', $email . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
 
-        if ($email === '' || $password === '') {
-            $error = "Please enter both your email address and password.";
+    if ($email === '' || $password === '') {
+        $error = "Please enter both your email address and password.";
+    } else {
+        // Rate limit: max 5 failed attempts in last 15 minutes
+        $fails = (int)bcq("SELECT COUNT(*) FROM bc_login_events WHERE actor='customer' AND identity_key=? AND success=0 AND created_at >= CURRENT_TIMESTAMP - INTERVAL '15' MINUTE", [$ipKey])->fetchColumn();
+        if ($fails >= 5) {
+            $error = "Too many failed sign-in attempts. Please wait 15 minutes or reset your password.";
         } else {
-            // Rate limit: max 5 failed attempts in last 15 minutes
-            $fails = (int)bcq("SELECT COUNT(*) FROM bc_login_events WHERE actor='customer' AND identity_key=? AND success=0 AND created_at >= CURRENT_TIMESTAMP - INTERVAL '15' MINUTE", [$ipKey])->fetchColumn();
-            if ($fails >= 5) {
-                $error = "Too many failed sign-in attempts. Please wait 15 minutes or reset your password.";
+            $user = bcq("SELECT * FROM users WHERE LOWER(email)=? LIMIT 1", [$email])->fetch(PDO::FETCH_ASSOC);
+            if ($user && password_verify($password, $user['password']) && bcLogin((int)$user['id'])) {
+                session_regenerate_id(true);
+                bcq("INSERT INTO bc_login_events (actor, identity_key, user_id, success) VALUES ('customer', ?, ?, 1)", [$ipKey, (int)$user['id']]);
+                $_SESSION['user_id'] = (int)$user['id'];
+                $_SESSION['user_name'] = $user['name'];
+                $_SESSION['user_email'] = $user['email'];
+                bc_cart_merge_on_login((int)$user['id']);
+                $_SESSION['bc_cart_synced'] = true;
+                bc_record_session((int)$user['id']);
+                header("Location: " . (!empty($_SESSION['cart']) ? "checkout.php" : "account.php"));
+                exit();
             } else {
-                $user = bcq("SELECT * FROM users WHERE LOWER(email)=? LIMIT 1", [$email])->fetch(PDO::FETCH_ASSOC);
-                if ($user && password_verify($password, $user['password']) && bcLogin((int)$user['id'])) {
-                    bcq("INSERT INTO bc_login_events (actor, identity_key, user_id, success) VALUES ('customer', ?, ?, 1)", [$ipKey, (int)$user['id']]);
-                    $_SESSION['user_id'] = (int)$user['id'];
-                    $_SESSION['user_name'] = $user['name'];
-                    $_SESSION['user_email'] = $user['email'];
-                    bc_cart_merge_on_login((int)$user['id']);
-                    $_SESSION['bc_cart_synced'] = true;
-                    bc_record_session((int)$user['id']);
-                    header("Location: " . (!empty($_SESSION['cart']) ? "checkout.php" : "account.php"));
-                    exit();
-                } else {
-                    bcq("INSERT INTO bc_login_events (actor, identity_key, user_id, success) VALUES ('customer', ?, ?, 0)", [$ipKey, $user ? (int)$user['id'] : null]);
-                    $error = $user && !bcAllowed(bcq('SELECT * FROM bc_people WHERE user_id=?', [(int)$user['id']])->fetch(PDO::FETCH_ASSOC))
-                        ? "This account is currently suspended or deactivated. Contact bakery support."
-                        : "Invalid email address or password.";
-                }
+                bcq("INSERT INTO bc_login_events (actor, identity_key, user_id, success) VALUES ('customer', ?, ?, 0)", [$ipKey, $user ? (int)$user['id'] : null]);
+                $error = $user && !bcAllowed(bcq('SELECT * FROM bc_people WHERE user_id=?', [(int)$user['id']])->fetch(PDO::FETCH_ASSOC))
+                    ? "This account is currently suspended or deactivated. Contact bakery support."
+                    : "Invalid email address or password.";
             }
         }
     }

@@ -1,10 +1,12 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
     ini_set("session.use_strict_mode","1");
+    ini_set("session.gc_maxlifetime","86400");
+    session_name('BCSESSID');
     $bcBaseUrl = getenv('BC_BASE_URL');
     $bcBasePath = $bcBaseUrl ? parse_url($bcBaseUrl, PHP_URL_PATH) : '/buttercrunch/';
     $bcBasePath = is_string($bcBasePath) ? trim($bcBasePath, '/') : '';
-    $bcCookiePath = $bcBasePath === '' ? '/' : '/' . $bcBasePath . '/';
+    $bcCookiePath = ($bcBaseUrl && $bcBasePath !== '') ? '/' . $bcBasePath . '/' : '/';
     $bcHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($bcBaseUrl && strtolower((string) parse_url($bcBaseUrl, PHP_URL_SCHEME)) === 'https');
     session_set_cookie_params(['httponly' => true, 'secure' => $bcHttps, 'samesite' => 'Lax', 'path' => $bcCookiePath]);
     session_start();

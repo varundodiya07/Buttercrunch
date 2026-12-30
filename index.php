@@ -145,12 +145,18 @@ $flashActive = $flashEnabled && $flashEnd !== '' && strtotime($flashEnd) > time(
                 </div>
               </div>
               <div class="bc-hero-media">
-                <img <?= $bi === 0 ? 'fetchpriority="high"' : 'loading="lazy"' ?> decoding="async" src="<?= bc_image_url($b['image']) ?>" alt="<?= sanitize($b['title']) ?>">
+                <?php if (bc_is_video_file($b['image'])): ?>
+                  <video class="bc-hero-video" src="<?= bc_image_url($b['image']) ?>" <?= $bi === 0 ? 'autoplay' : '' ?> muted loop playsinline preload="metadata" aria-label="<?= sanitize($b['title']) ?>"></video>
+                <?php else: ?>
+                  <img <?= $bi === 0 ? 'fetchpriority="high"' : 'loading="lazy"' ?> decoding="async" src="<?= bc_image_url($b['image']) ?>" alt="<?= sanitize($b['title']) ?>">
+                <?php endif; ?>
               </div>
             </div>
           <?php endforeach; ?>
         </div>
         <?php if (count($banners) > 1): ?>
+          <button type="button" class="bc-hero-arrow is-prev" aria-label="Previous slide"><i class="fas fa-chevron-left"></i></button>
+          <button type="button" class="bc-hero-arrow is-next" aria-label="Next slide"><i class="fas fa-chevron-right"></i></button>
           <div class="bc-hero-controls">
             <button type="button" class="bc-hero-toggle" aria-label="Pause slideshow" hidden><span aria-hidden="true">Ⅱ</span></button>
             <?php foreach ($banners as $idx => $b): ?>

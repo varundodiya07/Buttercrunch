@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 // Redirect to dashboard if already authenticated
 if (is_admin()) {
@@ -19,9 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = sanitize(trim($_POST['email'] ?? ''));
     $password = $_POST['password'] ?? '';
 
-    if (!verify_csrf($_POST['csrf_token'] ?? '')) {
-        $error = "Security validation token expired. Please refresh the page and try again.";
-    } elseif (empty($email) || empty($password)) {
+    if (empty($email) || empty($password)) {
         $error = "Please enter both your admin email address and password.";
     } else {
         try {
@@ -57,7 +56,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <main><div class="eyebrow">ButterCrunch · Store admin</div><h1>Welcome back</h1><p>Sign in to manage your store.</p>
 <?php if($error||$message): ?><p role="alert"><?=sanitize($error?:$message)?></p><?php endif ?>
 <form method="post" action="login.php">
-<input type="hidden" name="csrf_token" value="<?=get_csrf_token()?>">
 <label for="email">Email address</label>
 <input type="email" name="email" id="email" autocomplete="username" placeholder="you@example.com" value="<?=sanitize($_POST['email']??'')?>" required>
 <label for="password">Password</label>

@@ -69,17 +69,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ctaLink = trim((string)($_POST['cta_link'] ?? 'products.php'));
             $theme = ($_POST['theme'] ?? 'warm') === 'dark' ? 'dark' : 'warm';
             $image = trim((string)($_POST['existing_image'] ?? ''));
-            if (!empty($_FILES['banner_image']['name']) && $_FILES['banner_image']['error'] === UPLOAD_ERR_OK) {
+            $allowedMedia = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg'];
+            if (!empty($_FILES['banner_image']['name'])) {
+                $fErr = $_FILES['banner_image']['error'] ?? UPLOAD_ERR_NO_FILE;
+                if ($fErr === UPLOAD_ERR_INI_SIZE || $fErr === UPLOAD_ERR_FORM_SIZE) {
+                    bcCheck(false, 'Uploaded file is too large for server limit. Compress the video or increase upload_max_filesize in php.ini.');
+                }
+                bcCheck($fErr === UPLOAD_ERR_OK, 'Upload failed (error code ' . (int)$fErr . '). Please try again.');
                 $ext = strtolower(pathinfo($_FILES['banner_image']['name'], PATHINFO_EXTENSION));
-                bcCheck(in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true), 'Image must be JPG, PNG, or WEBP.');
-                $image = 'banner_' . time() . '_' . rand(100, 999) . '.' . $ext;
-                move_uploaded_file($_FILES['banner_image']['tmp_name'], __DIR__ . '/../uploads/' . $image);
+                bcCheck(in_array($ext, $allowedMedia, true), 'Upload a valid photo (JPG, PNG, WEBP, GIF, AVIF) or video (MP4, WEBM, MOV, M4V, OGG).');
+                $isVid = in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg'], true);
+                $maxBytes = $isVid ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
+                bcCheck(($_FILES['banner_image']['size'] ?? 0) <= $maxBytes, $isVid ? 'Video must be 50MB or smaller.' : 'Image must be 10MB or smaller.');
+                $image = ($isVid ? 'banner_vid_' : 'banner_') . time() . '_' . rand(100, 999) . '.' . $ext;
+                bcCheck(move_uploaded_file($_FILES['banner_image']['tmp_name'], __DIR__ . '/../uploads/' . $image), 'Could not save uploaded file.');
             }
-            bcCheck($title !== '' && $image !== '', 'Banner title and image are required.');
+            bcCheck($title !== '' && $image !== '', 'Banner title and photo/video are required.');
             bcq("INSERT INTO bc_banners (title, subtitle, badge_text, cta_text, cta_link, image, theme, is_active) VALUES (?,?,?,?,?,?,?,1)", [
                 $title, $subtitle, $badge, $ctaText, $ctaLink, $image, $theme
             ]);
             $_SESSION['sf_flash'] = 'Homepage banner added.';
+        } elseif ($act === 'update_banner_media') {
+            $bid = (int)($_POST['banner_id'] ?? 0);
+            bcCheck($bid > 0, 'Invalid banner.');
+            $image = trim((string)($_POST['existing_image'] ?? ''));
+            $allowedMedia = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg'];
+            if (!empty($_FILES['banner_image']['name'])) {
+                $fErr = $_FILES['banner_image']['error'] ?? UPLOAD_ERR_NO_FILE;
+                if ($fErr === UPLOAD_ERR_INI_SIZE || $fErr === UPLOAD_ERR_FORM_SIZE) {
+                    bcCheck(false, 'Uploaded file is too large for server limit. Compress the video or increase upload_max_filesize in php.ini.');
+                }
+                bcCheck($fErr === UPLOAD_ERR_OK, 'Upload failed (error code ' . (int)$fErr . '). Please try again.');
+                $ext = strtolower(pathinfo($_FILES['banner_image']['name'], PATHINFO_EXTENSION));
+                bcCheck(in_array($ext, $allowedMedia, true), 'Upload a valid photo (JPG, PNG, WEBP, GIF, AVIF) or video (MP4, WEBM, MOV, M4V, OGG).');
+                $isVid = in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg'], true);
+                $maxBytes = $isVid ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
+                bcCheck(($_FILES['banner_image']['size'] ?? 0) <= $maxBytes, $isVid ? 'Video must be 50MB or smaller.' : 'Image must be 10MB or smaller.');
+                $image = ($isVid ? 'banner_vid_' : 'banner_') . time() . '_' . rand(100, 999) . '.' . $ext;
+                bcCheck(move_uploaded_file($_FILES['banner_image']['tmp_name'], __DIR__ . '/../uploads/' . $image), 'Could not save uploaded file.');
+            }
+            bcCheck($image !== '', 'Choose a photo/video file or enter an existing filename.');
+            bcq("UPDATE bc_banners SET image=? WHERE id=?", [$image, $bid]);
+            $_SESSION['sf_flash'] = 'Banner media updated.';
         } elseif ($act === 'toggle_banner') {
             $bid = (int)($_POST['banner_id'] ?? 0);
             bcq("UPDATE bc_banners SET is_active = 1 - is_active WHERE id=?", [$bid]);
@@ -264,17 +295,34 @@ $activeOrders = bcq("SELECT id, order_number, order_status, fulfillment_stage, c
       <label class="sf-field">Badge<input name="badge_text" placeholder="FRESH BATCH"></label>
       <label class="sf-field">CTA Link<input name="cta_link" value="products.php"></label>
       <label class="sf-field">Existing Upload Filename<input name="existing_image" placeholder="prod_1786423271_110.webp"></label>
-      <label class="sf-field">Or Upload Image<input type="file" name="banner_image" accept="image/*"></label>
+      <label class="sf-field">Or Upload Photo / Video<input type="file" name="banner_image" accept="image/*,video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.m4v,.ogg"></label>
       <label class="sf-field">Theme<select name="theme"><option value="warm">Warm Cream</option><option value="dark">Dark Chocolate</option></select></label>
       <button class="sf-btn sf-btn-gold" type="submit">Add Banner</button>
     </form>
+    <p style="font-size:12px;color:#75584B;margin:0 0 12px;">Supports photos (JPG, PNG, WEBP, GIF, AVIF up to 10MB) and videos (MP4, WEBM, MOV, M4V, OGG up to 50MB). Videos autoplay muted &amp; looped in the hero box and slide automatically.</p>
     <table class="sf-tbl">
-      <thead><tr><th>Title</th><th>Image</th><th>Theme</th><th>Status</th><th>Action</th></tr></thead>
+      <thead><tr><th>Title</th><th>Media Preview &amp; Replace</th><th>Theme</th><th>Status</th><th>Action</th></tr></thead>
       <tbody>
-        <?php foreach ($banners as $b): ?>
+        <?php foreach ($banners as $b): $isVid = bc_is_video_file($b['image']); ?>
         <tr>
           <td><strong><?= sanitize($b['title']) ?></strong><br><small><?= sanitize($b['subtitle']) ?></small></td>
-          <td><?= sanitize($b['image']) ?></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <?php if ($isVid): ?>
+                <video src="../<?= bc_image_url($b['image']) ?>" muted loop playsinline autoplay style="width:96px;height:56px;object-fit:cover;border-radius:8px;background:#171310;"></video>
+              <?php else: ?>
+                <img src="../<?= bc_image_url($b['image']) ?>" alt="" style="width:96px;height:56px;object-fit:cover;border-radius:8px;background:#f5efe6;">
+              <?php endif; ?>
+              <form method="post" enctype="multipart/form-data" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <input type="hidden" name="csrf" value="<?= get_csrf_token() ?>">
+                <input type="hidden" name="sf_action" value="update_banner_media">
+                <input type="hidden" name="banner_id" value="<?= (int)$b['id'] ?>">
+                <input type="file" name="banner_image" accept="image/*,video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.m4v,.ogg" style="max-width:190px;font-size:12px;" required>
+                <button class="sf-btn" type="submit" style="padding:6px 10px;font-size:12px;">Replace</button>
+              </form>
+            </div>
+            <small style="color:#75584B;"><?= $isVid ? 'Video' : 'Photo' ?>: <?= sanitize($b['image']) ?></small>
+          </td>
           <td><?= sanitize($b['theme']) ?></td>
           <td><?= $b['is_active'] ? 'Active' : 'Hidden' ?></td>
           <td style="display:flex;gap:6px;">

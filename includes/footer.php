@@ -162,6 +162,6 @@ $footerCart = isset($cart_details) ? (int)$cart_details['total_count'] : (int)(g
 <button type="button" id="bcBackToTop" class="bc-backtop" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/js/buttercrunch.js?v=4"></script>
+<script src="assets/js/buttercrunch.js?v=4.1"></script>
 </body>
 </html>
