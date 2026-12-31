@@ -117,13 +117,18 @@ $canReview = $uid ? (bool)bcq("SELECT o.id FROM orders o JOIN order_items oi ON 
 $qas = bcq("SELECT q.*, u.name AS asker_name FROM bc_product_qa q JOIN users u ON u.id=q.user_id WHERE q.product_id=? ORDER BY q.id DESC LIMIT 12", [$product_id])->fetchAll(PDO::FETCH_ASSOC);
 
 // Frequently Bought Together (real order co-occurrences first, fallback to complementary in-stock category products)
-$fbt = bcq("SELECT p.*, c.name AS category_name, COUNT(*) AS freq
-            FROM order_items oi1
-            JOIN order_items oi2 ON oi1.order_id = oi2.order_id AND oi2.product_id <> oi1.product_id
-            JOIN products p ON p.id = oi2.product_id
+$fbt = bcq("SELECT p.*, c.name AS category_name, pairs.freq
+            FROM (
+                SELECT oi2.product_id, COUNT(*) AS freq
+                FROM order_items oi1
+                JOIN order_items oi2 ON oi2.order_id = oi1.order_id AND oi2.product_id <> oi1.product_id
+                WHERE oi1.product_id = ?
+                GROUP BY oi2.product_id
+            ) pairs
+            JOIN products p ON p.id = pairs.product_id
             LEFT JOIN categories c ON c.id = p.category_id
-            WHERE oi1.product_id = ? AND p.stock > 0
-            GROUP BY p.id ORDER BY freq DESC LIMIT 2", [$product_id])->fetchAll(PDO::FETCH_ASSOC);
+            WHERE p.stock > 0
+            ORDER BY pairs.freq DESC, p.id LIMIT 2", [$product_id])->fetchAll(PDO::FETCH_ASSOC);
 if (!$fbt) {
     $fbt = bcq("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON c.id=p.category_id
                 WHERE p.id <> ? AND p.stock > 0 ORDER BY (p.category_id <> ?) ASC, p.best_seller DESC LIMIT 2", [$product_id, (int)$product['category_id']])->fetchAll(PDO::FETCH_ASSOC);
