@@ -79,7 +79,8 @@ require_once __DIR__ . '/includes/header.php';
   <div class="bc-auth-card bc-auth-split">
     <div class="bc-auth-brand">
       <div>
-        <span class="bc-eyebrow">JOIN BUTTERCRUNCH</span>
+        <div class="bc-auth-cookie-emblem" aria-hidden="true"><i class="fas fa-cookie-bite"></i></div>
+        <span class="bc-eyebrow"><i class="fas fa-sparkles"></i> JOIN BUTTERCRUNCH</span>
         <h1>CREATE YOUR ACCOUNT</h1>
         <p>Create your account directly with your email address and password.</p>
       </div>

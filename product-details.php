@@ -182,7 +182,7 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <main class="bc-wrap bc-section">
-  <nav aria-label="breadcrumb" class="mb-3">
+  <nav aria-label="breadcrumb" class="bc-pdp-breadcrumb mb-4">
     <ol class="breadcrumb small fw-medium">
       <li class="breadcrumb-item"><a href="index.php">Home</a></li>
       <li class="breadcrumb-item"><a href="products.php">Shop</a></li>
@@ -234,7 +234,7 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- RIGHT: Purchase Box, Variants, PIN Checker, Coupons -->
     <div class="col-lg-6">
-      <div class="bc-panel">
+      <div class="bc-panel bc-pdp-info-panel">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
           <span class="bc-eyebrow m-0"><?= sanitize($product['category_name'] ?? 'Artisan Cookie') ?></span>
           <small class="text-muted font-monospace">SKU: <?= sanitize($product['sku'] ?: ('BC-CK-' . $product_id)) ?></small>

@@ -35,6 +35,7 @@ $bcI=0;
 $bcShowFinance=($workRole??bcq("SELECT role FROM bc_admin_access WHERE admin_id=?",[(int)$_SESSION['admin_id']])->fetchColumn())==='Super Admin';
 ?>
 <link rel="stylesheet" href="workspace.css?v=3">
+<link rel="stylesheet" href="admin-polish.css?v=1.0">
 <nav class="bc-side" id="bcSide" aria-label="Admin sections">
 <a class="bc-brand" href="index.php"><span></span>ButterCrunch</a>
 <?php foreach($bcSections as $bcGroup=>$bcLinks):?>
@@ -76,8 +77,9 @@ $bcSecCurrent = $bcActive === 'security' ? (string)($_GET['section'] ?? 'overvie
 <div class="bc-top">
 <button type="button" id="bcMenu" aria-label="Toggle navigation" aria-controls="bcSide" aria-expanded="false">☰</button>
 <button type="button" id="bcFind"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg> Search <span>the store</span><kbd>Ctrl K</kbd></button>
-<a href="../index.php" target="_blank" rel="noopener">View store ↗</a>
-<details><summary aria-label="Account menu"><b>BC</b><span><?=sanitize($_SESSION['admin_name']??'Admin')?> ▾</span></summary>
+<a href="../index.php" target="_blank" rel="noopener" class="bc-store-pill"><i class="bc-live-dot" aria-hidden="true"></i><span>View store ↗</span></a>
+<?php $bcAdminInit = strtoupper(substr(trim((string)($_SESSION['admin_name'] ?? 'Admin')), 0, 2)); ?>
+<details><summary aria-label="Account menu"><b><?= sanitize($bcAdminInit) ?></b><span><?=sanitize($_SESSION['admin_name']??'Admin')?> ▾</span></summary>
 <div><button type="button" id="bcTheme">Dark mode</button><a href="security.php?section=overview">Security Center</a><a href="users.php?log=1">Customer activity</a><a href="users.php?status=archived">Recycle bin</a><a href="logout.php">Sign out</a></div></details>
 </div>
 <dialog id="bcPalette" aria-label="Search store"><div><input id="bcQuery" type="search" placeholder="Find a page, product, order or customer" aria-label="Search"><button type="button" aria-label="Close search">×</button></div><div id="bcMatches"></div></dialog>

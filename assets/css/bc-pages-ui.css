@@ -1,0 +1,213 @@
+/* ============================================================
+   ButterCrunch — Storefront Subpages Unified Homepage Aesthetic
+   Applies the homepage crimson, sun-butter gold & warm cream
+   editorial language to products.php, product-details.php,
+   login.php, and register.php.
+   ============================================================ */
+
+/* ── 1. Products Catalogue Hero Banner & Filter Panel ──────── */
+.bc-page-banner {
+  background:
+    radial-gradient(circle at 88% 18%, rgba(255, 211, 41, 0.22), transparent 42%),
+    radial-gradient(circle at 12% 85%, rgba(185, 107, 50, 0.22), transparent 45%),
+    linear-gradient(135deg, #9A112A 0%, #68091A 60%, #3E040E 100%) !important;
+  border: 1px solid rgba(255, 211, 41, 0.24) !important;
+  border-radius: 26px !important;
+  padding: clamp(24px, 3.6vw, 44px) !important;
+  color: #FFF8EB !important;
+  box-shadow: 0 22px 54px rgba(62, 4, 14, 0.22) !important;
+  position: relative;
+  overflow: hidden;
+}
+.bc-page-banner .bc-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 211, 41, 0.16);
+  border: 1px solid rgba(255, 211, 41, 0.38);
+  color: #FFD329 !important;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin-bottom: 12px;
+}
+.bc-page-banner h1 {
+  font-family: "Anton", "Archivo", Georgia, serif;
+  font-size: clamp(1.9rem, 3.6vw, 3.1rem);
+  letter-spacing: 0.01em;
+  color: #FFFFFF !important;
+  margin: 0 0 8px;
+  line-height: 1.04;
+}
+.bc-page-banner p {
+  color: rgba(255, 248, 235, 0.84) !important;
+  margin: 0;
+  max-width: 60ch;
+}
+
+#bcCatalogFilters.bc-panel {
+  background: #FFFDF9;
+  border: 1px solid #EADFD0;
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 14px 36px rgba(50, 27, 20, 0.06);
+  position: sticky;
+  top: 94px;
+}
+#bcCatalogFilters .form-control,
+#bcCatalogFilters .form-select {
+  border-radius: 10px;
+  border-color: #E5D9C8;
+  background-color: #FFFFFF;
+}
+#bcCatalogFilters .form-control:focus,
+#bcCatalogFilters .form-select:focus {
+  border-color: #8C0F25;
+  box-shadow: 0 0 0 3px rgba(255, 211, 41, 0.28);
+}
+
+/* ── 2. Product Cards Cohesion with Homepage ───────────────── */
+.bc-product-grid .bc-card {
+  background: #FFFDF9;
+  border: 1px solid #EDE2D4;
+  border-radius: 22px;
+  box-shadow: 0 10px 28px rgba(50, 27, 20, 0.055);
+  overflow: hidden;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+.bc-product-grid .bc-card:hover {
+  border-color: rgba(244, 185, 66, 0.65);
+  box-shadow: 0 18px 42px rgba(93, 18, 32, 0.12);
+}
+
+/* ── 3. Product Details (PDP) Homepage Editorial Framing ───── */
+.bc-pdp-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: #FFFDF9;
+  border: 1px solid #EAE0D2;
+  box-shadow: 0 4px 12px rgba(50, 27, 20, 0.04);
+}
+.bc-pdp-breadcrumb .breadcrumb {
+  margin: 0;
+}
+.bc-pdp-breadcrumb a {
+  color: #8C0F25;
+  text-decoration: none;
+}
+.bc-pdp-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+#pdpMainStage {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 211, 41, 0.14), transparent 62%),
+    linear-gradient(155deg, #FFFDF9 0%, #FFF4E0 100%) !important;
+  border: 1px solid #EADCC8 !important;
+  border-radius: 26px !important;
+  box-shadow: 0 18px 44px rgba(50, 27, 20, 0.08) !important;
+}
+.bc-pdp-info-panel {
+  background: #FFFDF9;
+  border: 1px solid #EAE0D2;
+  border-radius: 26px;
+  padding: clamp(20px, 3vw, 32px);
+  box-shadow: 0 14px 36px rgba(50, 27, 20, 0.055);
+}
+
+/* ── 4. Login & Registration Homepage Crimson/Gold Split ────── */
+.bc-auth-card.bc-auth-split {
+  border-radius: 28px !important;
+  overflow: hidden;
+  border: 1px solid #EADFD0 !important;
+  box-shadow: 0 26px 70px rgba(62, 4, 14, 0.16) !important;
+  background: #FFFDF9;
+}
+.bc-auth-brand {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(255, 211, 41, 0.25), transparent 44%),
+    radial-gradient(circle at 18% 88%, rgba(185, 107, 50, 0.24), transparent 46%),
+    linear-gradient(155deg, #9E112B 0%, #6A091B 58%, #3B040E 100%) !important;
+  color: #FFF8EB !important;
+  padding: clamp(28px, 4vw, 48px) !important;
+  position: relative;
+}
+.bc-auth-cookie-emblem {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 30%, #FFE07A, #FFD329 65%, #D9912E 100%);
+  color: #321B14;
+  font-size: 24px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  margin-bottom: 18px;
+}
+.bc-auth-brand .bc-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 211, 41, 0.16);
+  border: 1px solid rgba(255, 211, 41, 0.35);
+  color: #FFD329 !important;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  margin-bottom: 14px;
+}
+.bc-auth-brand h1 {
+  font-family: "Anton", "Archivo", Georgia, serif;
+  font-size: clamp(2rem, 3.3vw, 2.85rem) !important;
+  line-height: 1.04;
+  color: #FFFFFF !important;
+  margin-bottom: 10px;
+}
+.bc-auth-brand p {
+  color: rgba(255, 248, 235, 0.86) !important;
+}
+.bc-auth-perks li {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 232, 196, 0.14);
+  border-radius: 14px;
+  padding: 11px 14px;
+  backdrop-filter: blur(6px);
+}
+.bc-auth-perks li i {
+  color: #FFD329 !important;
+}
+.bc-auth-body {
+  background: #FFFDF9 !important;
+  padding: clamp(26px, 3.8vw, 44px) !important;
+}
+.bc-auth-body .form-control {
+  border-radius: 12px;
+  border-color: #E2D5C3;
+  padding: 11px 14px;
+  background: #FFFFFF;
+}
+.bc-auth-body .form-control:focus {
+  border-color: #8C0F25;
+  box-shadow: 0 0 0 3px rgba(255, 211, 41, 0.28);
+}
+
+/* ── 5. Dark Theme Compatibility ───────────────────────────── */
+html[data-theme="dark"] #bcCatalogFilters.bc-panel,
+html[data-theme="dark"] .bc-product-grid .bc-card,
+html[data-theme="dark"] .bc-pdp-breadcrumb,
+html[data-theme="dark"] .bc-pdp-info-panel,
+html[data-theme="dark"] .bc-auth-card.bc-auth-split,
+html[data-theme="dark"] .bc-auth-body {
+  background: #221B17 !important;
+  border-color: #3B2E26 !important;
+  color: #FFF8EB !important;
+}
+html[data-theme="dark"] #pdpMainStage {
+  background: radial-gradient(circle at 50% 45%, rgba(244, 185, 66, 0.12), transparent 62%), #281F1A !important;
+  border-color: #3B2E26 !important;
+}

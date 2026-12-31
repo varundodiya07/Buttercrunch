@@ -54,6 +54,7 @@ $pageDescription = $pageDescription ?? 'ButterCrunch Artisan Bakery — Handcraf
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="assets/css/buttercrunch.css?v=6.2">
   <link rel="stylesheet" href="assets/css/bc-motion.css?v=2.0">
+  <link rel="stylesheet" href="assets/css/bc-pages-ui.css?v=1.0">
   <?php if (!empty($extraHeadHtml)) echo $extraHeadHtml; ?>
 </head>
 <body class="shop <?= $shopPage === 'index' ? 'is-home' : 'is-inner' ?>">
