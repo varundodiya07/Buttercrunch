@@ -1,6 +1,6 @@
 FROM php:8.3-apache-bookworm
 WORKDIR /var/www/html
-RUN docker-php-ext-install pdo_mysql mysqli && a2enmod headers rewrite
+RUN apt-get update && apt-get install -y --no-install-recommends libpng-dev libjpeg62-turbo-dev libwebp-dev && docker-php-ext-configure gd --with-jpeg --with-webp && docker-php-ext-install -j2 gd pdo_mysql mysqli && a2enmod headers rewrite
 COPY *.php sw.js manifest.webmanifest offline.html ./
 COPY admin/ admin/
 COPY assets/ assets/
@@ -12,7 +12,7 @@ RUN set -eu; \
     cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"; \
     sed -i 's|^[$]bcBasePath = .*;|$bcBasePath = "/";|' config/config.php; \
     php -l config/config.php; php -l config/database.php; \
-    printf '%s\n' 'display_errors=Off' 'log_errors=On' 'error_log=/proc/self/fd/2' 'session.save_path=/tmp' > "$PHP_INI_DIR/conf.d/store.ini"
+    printf '%s\n' 'display_errors=Off' 'log_errors=On' 'error_log=/proc/self/fd/2' 'session.save_path=/tmp' 'upload_max_filesize=4M' 'post_max_size=5M' 'upload_tmp_dir=/tmp' > "$PHP_INI_DIR/conf.d/store.ini"
 COPY <<'EOF' /etc/apache2/conf-enabled/store.conf
 ServerName localhost
 ServerTokens Prod
@@ -24,6 +24,8 @@ Header always set X-Content-Type-Options nosniff
     AllowOverride None
     DirectoryIndex index.php
     RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^(?:buttercrunch/)?uploads/([A-Za-z0-9_-]+[.][A-Za-z0-9]+)$ /bc-media.php?file=$1 [END]
     RewriteRule ^buttercrunch/(.*)$ /$1 [END]
 </Directory>
 <DirectoryMatch "(?i)^/var/www/html/(config|includes|backups|database)(/|$)">
@@ -38,5 +40,124 @@ Header always set X-Content-Type-Options nosniff
     </FilesMatch>
 </DirectoryMatch>
 EOF
-RUN apache2ctl configtest
+COPY <<'PHP_MEDIA' /var/www/html/bc-media.php
+<?php
+// Vercel media adapter. Existing assets are still served by Apache.
+function bcMediaName(string $name): bool {
+    return (bool)preg_match('/^(prod|cat|gallery|vid|banner|banner_vid|avatar|tkt)_[a-f0-9]{32}\.(jpg|jpeg|png|webp|gif|avif|mp4|webm|mov|m4v|ogv|ogg|pdf)$/D',$name);
+}
+function bcMediaError(int $code,string $reason): never {
+    http_response_code($code);
+    header('Content-Type: text/plain; charset=utf-8');
+    header('Cache-Control: no-store');
+    exit($reason);
+}
+function bcMediaType(string $src,string $name): string {
+    $ext=pathinfo($name,PATHINFO_EXTENSION);
+    $types=['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','png'=>'image/png','gif'=>'image/gif','avif'=>'image/avif','webp'=>'image/webp','mp4'=>'video/mp4','m4v'=>'video/mp4','webm'=>'video/webm','mov'=>'video/quicktime','ogg'=>'video/ogg','ogv'=>'video/ogg','pdf'=>'application/pdf'];
+    $mime=(new finfo(FILEINFO_MIME_TYPE))->file($src);
+    $wanted=$types[$ext]??'';
+    if ($wanted==='application/pdf' && !str_starts_with($name,'tkt_')) return '';
+    if ($wanted==='video/ogg' && $mime==='application/ogg') $mime=$wanted;
+    if ($ext==='m4v' && $mime==='video/x-m4v') $mime=$wanted;
+    if (!$wanted || $mime!==$wanted) return '';
+    if (str_starts_with($wanted,'image/')) {
+        $dim=@getimagesize($src);
+        if (!$dim || $dim[0]*$dim[1]>40000000 || $dim['mime']!==$wanted) return '';
+    }
+    return $wanted;
+}
+function bcMediaSave(string $src,string $dest): bool {
+    global $pdo;
+    $name=basename($dest);
+    if (!bcMediaName($name) || !is_uploaded_file($src)) bcMediaError(400,'Upload failed. Select the file again.');
+    if (!filesize($src) || filesize($src)>4194304) bcMediaError(413,'Select a file up to 4 MB.');
+    $mime=bcMediaType($src,$name);
+    if (!$mime) bcMediaError(415,'Unsupported file or incorrect extension. Try a smaller JPG or PNG.');
+    $owner=null;
+    if (str_starts_with($name,'tkt_') || str_starts_with($name,'avatar_')) {
+        if (empty($_SESSION['user_id'])) bcMediaError(403,'Please sign in again.');
+        if (str_starts_with($name,'tkt_')) $owner=(int)$_SESSION['user_id'];
+    } elseif (empty($_SESSION['admin_id'])) bcMediaError(403,'Please sign in as an administrator.');
+    try {
+        if (!$pdo->inTransaction()) $pdo->exec('CREATE TABLE IF NOT EXISTS bc_media_files (filename VARCHAR(100) PRIMARY KEY, mime VARCHAR(60) NOT NULL, owner_id BIGINT NULL, payload MEDIUMBLOB NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)');
+        $q=$pdo->prepare('INSERT INTO bc_media_files(filename,mime,owner_id,payload) VALUES(?,?,?,?)');
+        $q->bindValue(1,$name); $q->bindValue(2,$mime);
+        $q->bindValue(3,$owner,$owner===null?PDO::PARAM_NULL:PDO::PARAM_INT);
+        $q->bindValue(4,file_get_contents($src),PDO::PARAM_LOB);
+        $q->execute();
+        return true;
+    } catch(Throwable $e) {
+        error_log('Media save failed: '.($e->errorInfo[1]??$e->getCode()));
+        bcMediaError(503,'Media storage unavailable. Please retry later.');
+    }
+}
+if (realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__) {
+    $name=(string)($_GET['file']??'');
+    if (!bcMediaName($name) || !in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) bcMediaError(404,'Not found');
+    if (str_starts_with($name,'tkt_')) {
+        require __DIR__.'/config/config.php';
+        if (!is_admin() && !is_logged_in()) bcMediaError(404,'Not found');
+        session_write_close();
+    } else require __DIR__.'/config/database.php';
+    try {
+        $q=$pdo->prepare('SELECT mime,owner_id,payload FROM bc_media_files WHERE filename=?');
+        $q->execute([$name]); $item=$q->fetch();
+    } catch(PDOException $e) {
+        if (($e->errorInfo[1]??0)==1146) bcMediaError(404,'Not found');
+        bcMediaError(503,'Media unavailable');
+    }
+    if (!$item) bcMediaError(404,'Not found');
+    if ($item['owner_id']!==null || str_starts_with($name,'tkt_')) {
+        if (!is_admin() && (int)$item['owner_id']!==(int)($_SESSION['user_id']??-1)) bcMediaError(404,'Not found');
+        header('Cache-Control: private, no-store');
+        header('Content-Disposition: attachment; filename="'.$name.'"');
+    } else header('Cache-Control: public, max-age=86400');
+    $data=$item['payload']; $len=strlen($data);
+    header('Content-Type: '.$item['mime']); header('Accept-Ranges: bytes');
+    header("Content-Security-Policy: default-src 'none'; sandbox");
+    if (preg_match('/^bytes=(\d+)-(\d*)$/D',$_SERVER['HTTP_RANGE']??'',$range)) {
+        $from=(int)$range[1]; $to=$range[2]===''?$len-1:min($len-1,(int)$range[2]);
+        if ($from>$to) { header('Content-Range: bytes */'.$len); http_response_code(416); exit; }
+        http_response_code(206); header("Content-Range: bytes $from-$to/$len");
+        $data=substr($data,$from,$to-$from+1);
+    }
+    header('Content-Length: '.strlen($data));
+    if ($_SERVER['REQUEST_METHOD']==='GET') echo $data;
+    exit;
+}
+PHP_MEDIA
+COPY <<'PHP_PATCH' /tmp/bc-build.php
+<?php
+$paths=['admin/products.php','admin/categories.php','admin/storefront.php','account.php'];
+foreach ($paths as $path) {
+    $s=file_get_contents($path);
+    $s=str_replace('move_uploaded_file(', 'bcMediaSave(', $s, $calls);
+    if ($path==='admin/products.php') $s=str_replace('$image_filename = \'prod_\' . time() . \'_\' . rand(100, 999) . \'.\' . $file_ext;','$image_filename = \'prod_\' . bin2hex(random_bytes(16)) . \'.\' . $file_ext;',$s);
+    if ($path==='admin/products.php') $s=str_replace('$g_filename = \'gallery_\' . time() . \'_\' . rand(1000, 9999) . \'.\' . $g_ext;','$g_filename = \'gallery_\' . bin2hex(random_bytes(16)) . \'.\' . $g_ext;',$s);
+    if ($path==='admin/products.php') $s=str_replace('$v_filename = \'vid_\' . time() . \'_\' . rand(100, 999) . \'.\' . $v_ext;','$v_filename = \'vid_\' . bin2hex(random_bytes(16)) . \'.\' . $v_ext;',$s);
+    if ($path==='admin/categories.php') $s=str_replace('$image_filename = \'cat_\' . time() . \'_\' . rand(100, 999) . \'.\' . $file_ext;','$image_filename = \'cat_\' . bin2hex(random_bytes(16)) . \'.\' . $file_ext;',$s);
+    if ($path==='admin/storefront.php') $s=str_replace('$image = ($isVid ? \'banner_vid_\' : \'banner_\') . time() . \'_\' . rand(100, 999) . \'.\' . $ext;','$image = ($isVid ? \'banner_vid_\' : \'banner_\') . bin2hex(random_bytes(16)) . \'.\' . $ext;',$s);
+    if ($path==='account.php') $s=str_replace('$fname = \'avatar_\' . $uid . \'_\' . time() . \'.\' . $ext;','$fname = \'avatar_\' . bin2hex(random_bytes(16)) . \'.\' . $ext;',$s);
+    if ($path==='account.php') $s=str_replace('$attach = \'tkt_\' . $uid . \'_\' . time() . \'.\' . $ext;','$attach = \'tkt_\' . bin2hex(random_bytes(16)) . \'.\' . $ext;',$s);
+    $changes=substr_count($s,'bin2hex(random_bytes(16)) . \'.\' . ');
+    if (!$calls || $calls!==$changes) throw new Exception('Review upload paths in '.$path);
+    $s=str_replace(['400 * 1024 * 1024','400 MB','400MB','50MB','10MB','50 * 1024 * 1024','10 * 1024 * 1024'],['4 * 1024 * 1024','4 MB','4MB','4MB','4MB','4 * 1024 * 1024','4 * 1024 * 1024'],$s);
+    file_put_contents($path,$s);
+}
+$path='includes/store_core.php';
+$s=str_replace('if (is_file($path)) {','if (is_file($path) || bcMediaName($file)) {',file_get_contents($path),$n);
+if ($n!==1) throw new Exception('Check media helper');
+file_put_contents($path,$s);
+$config=file_get_contents('config/config.php');
+$config=preg_replace_callback('/<\?php/',fn()=>"<?php\nrequire_once dirname(__DIR__).'/bc-media.php';",$config,1);
+file_put_contents('config/config.php',$config);
+require 'bc-media.php';
+if (!bcMediaName('prod_'.str_repeat('a',32).'.jpg') || bcMediaName('prod_'.str_repeat('a',32).'.php')) exit(1);
+$im=imagecreatetruecolor(4,4);
+imagepng($im,'/tmp/media-test.png');
+if (bcMediaType('/tmp/media-test.png','test.png')!=='image/png' || bcMediaType('/tmp/media-test.png','test.jpg')!=='') exit(1);
+echo "Media validation passed\n";
+PHP_PATCH
+RUN set -eu; php /tmp/bc-build.php; for p in bc-media.php config/config.php includes/store_core.php admin/products.php admin/storefront.php admin/categories.php account.php; do php -l "$p"; done; apache2ctl configtest
 EXPOSE 80
