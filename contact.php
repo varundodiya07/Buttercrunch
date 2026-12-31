@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 $message_sent = false;
 $error = '';
@@ -35,7 +36,7 @@ require_once __DIR__ . '/includes/header.php';
 <main class="bc-wrap bc-section">
   <div class="text-center mb-5">
     <span class="bc-eyebrow">WE'D LOVE TO HEAR FROM YOU</span>
-    <h1 class="display-5 mb-2">Contact ButterCrunch Bakery</h1>
+    <h1 class="bc-section-title mb-2">CONTACT BUTTERCRUNCH BAKERY</h1>
     <p class="text-muted mx-auto" style="max-width:600px;">Questions about orders, custom wedding/corporate gift hampers, or dietary details? Reach out to our Surat bakery team.</p>
   </div>
 
@@ -49,8 +50,8 @@ require_once __DIR__ . '/includes/header.php';
 
   <div class="row g-4">
     <div class="col-lg-5">
-      <div class="bc-panel h-100 mb-0" style="background:linear-gradient(135deg,#321B14 0%,#171310 100%);color:#FFF8EB;">
-        <h3 class="text-warning mb-4">Bakery Details</h3>
+      <div class="bc-panel h-100 mb-0" style="background:linear-gradient(135deg,#8C0F25 0%,#5A0817 100%);color:#FFF8EE;">
+        <h3 class="bc-display mb-4" style="color:#FFD329;font-size:30px;">BAKERY DETAILS</h3>
         <div class="mb-3">
           <strong class="d-block text-warning small">MAIN BAKERY</strong>
           <span class="small"><?= sanitize(bc_setting('bakery_address', 'Amrutkunj & Opera Place Society, Surat, Gujarat 394190')) ?></span>

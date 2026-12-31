@@ -322,31 +322,36 @@ require_once __DIR__ . '/includes/header.php';
 
       <!-- Summary Column -->
       <div class="col-lg-5">
-        <div class="bc-panel position-sticky" style="top:92px;">
-          <h4 class="mb-3 pb-2 border-bottom">Order Summary (<?= $bag['selected_count'] ?> items)</h4>
-          <div class="mb-3" style="max-height:260px;overflow-y:auto;">
-            <?php foreach ($selectedItems as $it): ?>
-              <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
-                <div>
-                  <strong class="d-block"><?= sanitize($it['name']) ?></strong>
-                  <span class="text-muted">Qty <?= $it['quantity'] ?> × ₹<?= number_format($it['price'], 2) ?></span>
+        <div class="bc-ticket-card position-sticky" style="top:92px;">
+          <div class="bc-ticket-head">
+            <small>STEP 5 PREVIEW · <?= $bag['selected_count'] ?> ITEMS</small>
+            <h4>YOUR ORDER TICKET</h4>
+          </div>
+          <div class="bc-ticket-body">
+            <div class="mb-3" style="max-height:260px;overflow-y:auto;">
+              <?php foreach ($selectedItems as $it): ?>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                  <div>
+                    <strong class="d-block"><?= sanitize($it['name']) ?></strong>
+                    <span class="text-muted">Qty <?= $it['quantity'] ?> × ₹<?= number_format($it['price'], 2) ?></span>
+                  </div>
+                  <strong>₹<?= number_format($it['line_total'], 2) ?></strong>
                 </div>
-                <strong>₹<?= number_format($it['line_total'], 2) ?></strong>
-              </div>
-            <?php endforeach; ?>
-          </div>
+              <?php endforeach; ?>
+            </div>
 
-          <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><span>₹<?= number_format($bag['subtotal'], 2) ?></span></div>
-          <?php if ($bag['discount'] > 0): ?><div class="d-flex justify-content-between small mb-1 text-success"><span>Coupon (<?= sanitize($bag['coupon_code']) ?>)</span><span>−₹<?= number_format($bag['discount'], 2) ?></span></div><?php endif; ?>
-          <div class="d-flex justify-content-between small mb-1"><span id="deliveryMode">Delivery (<?= ucfirst($deliveryType) ?>)</span><span id="deliveryCost"><?= $bag['shipping_fee'] > 0 ? '₹' . number_format($bag['shipping_fee'], 2) : 'FREE' ?></span></div>
-          <?php if ($bag['gift_wrap_fee'] > 0): ?><div class="d-flex justify-content-between small mb-1"><span>Gift Wrap</span><span>₹<?= number_format($bag['gift_wrap_fee'], 2) ?></span></div><?php endif; ?>
-          <hr>
-          <div class="d-flex justify-content-between align-items-baseline mb-3">
-            <strong class="fs-5">Total Payable</strong>
-            <strong id="payable" class="fs-3" style="color:var(--bc-caramel);">₹<?= number_format($bag['grand_total'], 2) ?></strong>
+            <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><span>₹<?= number_format($bag['subtotal'], 2) ?></span></div>
+            <?php if ($bag['discount'] > 0): ?><div class="d-flex justify-content-between small mb-1 text-success"><span>Coupon (<?= sanitize($bag['coupon_code']) ?>)</span><span>−₹<?= number_format($bag['discount'], 2) ?></span></div><?php endif; ?>
+            <div class="d-flex justify-content-between small mb-1"><span id="deliveryMode">Delivery (<?= ucfirst($deliveryType) ?>)</span><span id="deliveryCost"><?= $bag['shipping_fee'] > 0 ? '₹' . number_format($bag['shipping_fee'], 2) : 'FREE' ?></span></div>
+            <?php if ($bag['gift_wrap_fee'] > 0): ?><div class="d-flex justify-content-between small mb-1"><span>Gift Wrap</span><span>₹<?= number_format($bag['gift_wrap_fee'], 2) ?></span></div><?php endif; ?>
           </div>
-
-          <button type="submit" class="bc-btn bc-btn-gold w-100">Confirm &amp; Place Order →</button>
+          <div class="bc-ticket-foot">
+            <div class="d-flex justify-content-between align-items-baseline mb-3">
+              <strong class="small text-uppercase fw-bold">Total Payable</strong>
+              <strong id="payable" class="bc-ticket-total">₹<?= number_format($bag['grand_total'], 2) ?></strong>
+            </div>
+            <button type="submit" class="bc-btn bc-btn-gold w-100">Confirm &amp; Place Order →</button>
+          </div>
         </div>
       </div>
     </div>

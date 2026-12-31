@@ -56,6 +56,7 @@
      ===================================================== */
   function initTheme() {
     const btn = document.getElementById('bcThemeBtn');
+    const drawerBtn = document.getElementById('bcDrawerThemeBtn');
     const apply = (dark) => {
       document.body.classList.toggle('bc-dark', dark);
       document.body.classList.toggle('cocoa', dark);
@@ -64,17 +65,20 @@
         btn.innerHTML = dark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
         btn.title = dark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
       }
+      if (drawerBtn) {
+        drawerBtn.innerHTML = dark ? '<i class="fas fa-sun"></i> Switch to Light Mode' : '<i class="fas fa-moon"></i> Switch to Dark Mode';
+      }
     };
     let saved = false;
     try { saved = localStorage.getItem('shopMode') === 'dark'; } catch {}
     apply(saved);
-    if (btn) {
-      btn.addEventListener('click', () => {
-        const next = !document.body.classList.contains('bc-dark');
-        apply(next);
-        try { localStorage.setItem('shopMode', next ? 'dark' : 'light'); } catch {}
-      });
-    }
+    const toggle = () => {
+      const next = !document.body.classList.contains('bc-dark');
+      apply(next);
+      try { localStorage.setItem('shopMode', next ? 'dark' : 'light'); } catch {}
+    };
+    btn?.addEventListener('click', toggle);
+    drawerBtn?.addEventListener('click', toggle);
   }
 
   /* =====================================================
@@ -120,6 +124,48 @@
       backdrop.addEventListener('click', window.bcCloseDrawers);
     }
     document.querySelectorAll('[data-close-drawer]').forEach(b => b.addEventListener('click', window.bcCloseDrawers));
+
+    // Mobile expandable search toggle + outside/Escape dismiss
+    const mobSearchBtn = document.getElementById('bcMobileSearchBtn');
+    const searchBox = document.getElementById('bcSearchBox');
+    const searchInput = document.getElementById('ajax-search');
+    if (mobSearchBtn && searchBox) {
+      mobSearchBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = searchBox.classList.toggle('is-open');
+        mobSearchBtn.setAttribute('aria-expanded', String(open));
+        if (open) searchInput?.focus();
+      });
+      document.addEventListener('click', (e) => {
+        if (searchBox.classList.contains('is-open') && !e.target.closest('#bcSearchBox') && !e.target.closest('#bcMobileSearchBtn')) {
+          searchBox.classList.remove('is-open');
+          mobSearchBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        window.bcCloseDrawers();
+        searchBox?.classList.remove('is-open');
+        mobSearchBtn?.setAttribute('aria-expanded', 'false');
+        document.querySelectorAll('.bc-pop-wrap.is-open').forEach(w => w.classList.remove('is-open'));
+      }
+    });
+
+    // Backdrop dismiss for <dialog class="bc-modal">
+    document.querySelectorAll('dialog.bc-modal').forEach(dlg => {
+      dlg.addEventListener('click', (e) => {
+        const rect = dlg.getBoundingClientRect();
+        if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+          dlg.close();
+        }
+      });
+    });
+
+    if (document.getElementById('pdpStickyBar')) {
+      document.body.classList.add('has-pdp-sticky');
+    }
 
     // Mark notifications as read
     const notifBtn = document.getElementById('bcNotifToggle');
@@ -504,9 +550,9 @@
           </div>
           <div class="col-md-7">
             <span class="bc-eyebrow">${esc(p.category_name || 'Artisan Bakery')} · ${esc(p.weight)}</span>
-            <h2 class="mb-2" style="font-size:26px;">${esc(p.name)}</h2>
+            <h2 class="bc-display mb-2" style="font-size:30px;color:var(--bc-crimson);">${esc(p.name)}</h2>
             <div class="d-flex align-items-baseline gap-2 mb-3">
-              <strong class="fs-3">${CURRENCY}${parseFloat(p.effective_price).toFixed(2)}</strong>
+              <strong class="bc-display" style="font-size:28px;">${CURRENCY}${parseFloat(p.effective_price).toFixed(2)}</strong>
               ${p.discount_pct > 0 ? `<del class="text-muted">${CURRENCY}${parseFloat(p.price).toFixed(2)}</del><span class="bc-badge bc-badge-sale">-${p.discount_pct}%</span>` : ''}
             </div>
             <p class="small text-muted mb-3">${esc(p.short_desc)}</p>

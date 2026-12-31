@@ -64,28 +64,29 @@ $pageTitle = 'Create Account · ButterCrunch';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <main class="bc-wrap bc-section">
-  <div class="bc-panel mx-auto" style="max-width:480px;">
-    <div class="text-center mb-4">
+  <div class="bc-auth-card">
+    <div class="bc-auth-head">
       <span class="bc-eyebrow">JOIN BUTTERCRUNCH</span>
-      <h1 class="mb-1">Create Your Account</h1>
-      <p class="small text-muted mb-0">Order artisan cookies, save favourites &amp; track deliveries.</p>
+      <h1>CREATE YOUR ACCOUNT</h1>
+      <p>Order artisan cookies, save favourites &amp; track fresh deliveries.</p>
     </div>
+    <div class="bc-auth-body">
+      <?php if ($error): ?><div class="alert alert-danger rounded-3 small"><?= sanitize($error) ?></div><?php endif; ?>
 
-    <?php if ($error): ?><div class="alert alert-danger rounded-3 small"><?= sanitize($error) ?></div><?php endif; ?>
+      <form method="POST" action="register.php" class="d-grid gap-3">
+        <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
+        <div><label class="form-label small fw-bold">Full Name *</label><input type="text" name="name" class="form-control" required value="<?= $name ?>"></div>
+        <div><label class="form-label small fw-bold">Email Address *</label><input type="email" name="email" class="form-control" required value="<?= sanitize($email) ?>"></div>
+        <div><label class="form-label small fw-bold">Indian Mobile Number (Optional)</label><input type="tel" name="phone" class="form-control" placeholder="9876543210" value="<?= sanitize($phone) ?>"></div>
+        <div><label class="form-label small fw-bold">Password *</label><input type="password" name="password" class="form-control" minlength="6" required></div>
+        <div><label class="form-label small fw-bold">Confirm Password *</label><input type="password" name="confirm_password" class="form-control" minlength="6" required></div>
+        <div><label class="form-label small fw-bold">Referral Code (Optional)</label><input type="text" name="referral_code" class="form-control text-uppercase" value="<?= sanitize($refInput) ?>" placeholder="e.g. VARU002ABC"></div>
+        <button type="submit" class="bc-btn bc-btn-gold w-100">Create Account →</button>
+      </form>
 
-    <form method="POST" action="register.php" class="d-grid gap-3">
-      <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
-      <div><label class="form-label small fw-bold">Full Name *</label><input type="text" name="name" class="form-control" required value="<?= $name ?>"></div>
-      <div><label class="form-label small fw-bold">Email Address *</label><input type="email" name="email" class="form-control" required value="<?= sanitize($email) ?>"></div>
-      <div><label class="form-label small fw-bold">Indian Mobile Number (Optional)</label><input type="tel" name="phone" class="form-control" placeholder="9876543210" value="<?= sanitize($phone) ?>"></div>
-      <div><label class="form-label small fw-bold">Password *</label><input type="password" name="password" class="form-control" minlength="6" required></div>
-      <div><label class="form-label small fw-bold">Confirm Password *</label><input type="password" name="confirm_password" class="form-control" minlength="6" required></div>
-      <div><label class="form-label small fw-bold">Referral Code (Optional)</label><input type="text" name="referral_code" class="form-control text-uppercase" value="<?= sanitize($refInput) ?>" placeholder="e.g. VARU002ABC"></div>
-      <button type="submit" class="bc-btn bc-btn-gold w-100">Create Account →</button>
-    </form>
-
-    <div class="text-center mt-4 pt-3 border-top small">
-      Already have an account? <a href="login.php" class="fw-bold" style="color:var(--bc-caramel);">Sign In</a>
+      <div class="text-center mt-4 pt-3 border-top small">
+        Already have an account? <a href="login.php" class="fw-bold" style="color:var(--bc-crimson);">Sign In</a>
+      </div>
     </div>
   </div>
 </main>

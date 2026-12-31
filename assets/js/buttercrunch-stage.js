@@ -1,6 +1,7 @@
 /* ==========================================================================
-   ButterCrunch Interactive Stage Controller (v5.0)
-   Zero-dependency DOM/CSS/SVG motion engine for all 9 signature scenes.
+   ButterCrunch Interactive Stage Controller (v6.0)
+   Zero-dependency responsive DOM/CSS/SVG motion engine.
+   Fixed: zero ResizeObserver loop warnings + fluid mobile/tablet geometry.
    ========================================================================== */
 (() => {
   'use strict';
@@ -10,7 +11,7 @@
   const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
   /* -----------------------------------------------------
-     1. HERO ROTATING COOKIE TRAY
+     1. HERO ROTATING COOKIE TRAY (Responsive Radius & Orientation)
      ----------------------------------------------------- */
   function initHeroTray() {
     const hero = document.getElementById('hero-tray');
@@ -40,9 +41,15 @@
     const addBtn = hero.querySelector('[data-tray-add]');
 
     function positionSlots(rotDeg) {
-      const radius = wheel.clientWidth * 0.36;
+      const wheelW = wheel.clientWidth || 320;
+      const isStacked = window.innerWidth <= 1060;
+      const slotSize = Math.round(clamp(wheelW * 0.22, 62, 184));
+      wheel.style.setProperty('--slot-size', slotSize + 'px');
+      const radius = wheelW * (isStacked ? 0.335 : 0.355);
+      const focusBase = isStacked ? -90 : 180;
+
       slots.forEach((slot, i) => {
-        const theta = (i * step + 180) * (Math.PI / 180);
+        const theta = (i * step + focusBase) * (Math.PI / 180);
         const x = Math.cos(theta) * radius;
         const y = Math.sin(theta) * radius;
         slot.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-rotDeg).toFixed(2)}deg)`;
@@ -94,7 +101,6 @@
     hero.querySelector('[data-tray-next]')?.addEventListener('click', () => goTo(current + 1));
     dots.forEach((d, k) => d.addEventListener('click', () => goTo(k)));
 
-    // Drag & snap rotation
     let dragging = false, startX = 0, startAngle = 0;
     wheel.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button')) return;
@@ -115,13 +121,11 @@
       if (!dragging) return;
       dragging = false;
       wheel.classList.remove('is-dragging');
-      const snapped = Math.round(-angle / step);
-      goTo(snapped);
+      goTo(Math.round(-angle / step));
     };
     wheel.addEventListener('pointerup', endDrag);
     wheel.addEventListener('pointercancel', endDrag);
 
-    // Ingredient burst + Quick View / PDP
     viewBtn?.addEventListener('click', () => {
       wheel.classList.add('is-burst');
       clearTimeout(burstTimer);
@@ -129,15 +133,21 @@
         wheel.classList.remove('is-burst');
         const pid = viewBtn.dataset.pid;
         if (pid) window.location.href = `product-details.php?id=${encodeURIComponent(pid)}`;
-      }, reducedMotion ? 0 : 650);
+      }, reducedMotion ? 0 : 600);
     });
 
     addBtn?.addEventListener('click', () => {
       const pid = Number(addBtn.dataset.pid || 0);
-      if (pid && typeof window.bcAddToCart === 'function') window.bcAddToCart(pid, 1, addBtn);
+      if (pid && typeof window.bcAddToCart === 'function') window.bcAddToCart(pid, 1, 0, addBtn);
     });
 
-    new ResizeObserver(() => positionSlots(angle)).observe(wheel);
+    let wheelRaf = 0;
+    const onResize = () => {
+      cancelAnimationFrame(wheelRaf);
+      wheelRaf = requestAnimationFrame(() => positionSlots(angle));
+    };
+    new ResizeObserver(onResize).observe(wheel);
+    window.addEventListener('resize', onResize, { passive: true });
     goTo(0);
   }
 
@@ -162,7 +172,7 @@
       [50, 22], [75, 36], [76, 65], [50, 78],
       [24, 65], [25, 36], [50, 50], [38, 44], [62, 56]
     ];
-    const box = new Map(); // id -> { id, name, price, img, qty, spotIdx }
+    const box = new Map();
 
     function renderBox() {
       tray.querySelectorAll('.bc-box-spot').forEach(n => n.remove());
@@ -177,13 +187,13 @@
         spot.className = 'bc-box-spot';
         spot.style.left = sx + '%';
         spot.style.top = sy + '%';
-        spot.innerHTML = `<img src="${escHtml(item.img)}" alt="${escHtml(item.name)}">${item.qty > 1 ? `<span class="bc-spot-qty">×${item.qty}</span>` : ''}`;
+        spot.innerHTML = `<img src="${escHtml(item.img)}" alt="${escHtml(item.name)}" onerror="this.src='assets/placeholder.svg'">${item.qty > 1 ? `<span class="bc-spot-qty">×${item.qty}</span>` : ''}`;
         tray.appendChild(spot);
 
         lines.push(`
           <div class="bc-receipt-line">
-            <span class="text-truncate" style="max-width:58%;">${item.qty}× ${escHtml(item.name)}</span>
-            <div class="d-flex align-items-center gap-2">
+            <span class="text-truncate" style="min-width:0;flex:1;">${item.qty}× ${escHtml(item.name)}</span>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
               <span>₹${(item.price * item.qty).toFixed(0)}</span>
               <button type="button" class="bc-receipt-minus" data-box-dec="${item.id}" aria-label="Remove one">−</button>
             </div>
@@ -215,11 +225,8 @@
         const price = Number(row.dataset.price || 0);
         const img = row.dataset.img || 'assets/placeholder.svg';
         const existing = box.get(id);
-        if (existing) {
-          existing.qty += 1;
-        } else {
-          box.set(id, { id, name, price, img, qty: 1, spotIdx: box.size });
-        }
+        if (existing) existing.qty += 1;
+        else box.set(id, { id, name, price, img, qty: 1, spotIdx: box.size });
         renderBox();
       });
     });
@@ -264,7 +271,7 @@
   }
 
   /* -----------------------------------------------------
-     3. LAZY VIDEOS (Within 600px attach, >=15% play)
+     3. LAZY VIDEOS
      ----------------------------------------------------- */
   function initLazyVideos() {
     const vids = [...document.querySelectorAll('video[data-src]')];
@@ -284,11 +291,8 @@
     const playObs = new IntersectionObserver((entries) => {
       entries.forEach(en => {
         const v = en.target;
-        if (en.isIntersecting && en.intersectionRatio >= 0.15 && !document.hidden) {
-          v.play().catch(() => {});
-        } else {
-          v.pause();
-        }
+        if (en.isIntersecting && en.intersectionRatio >= 0.15 && !document.hidden) v.play().catch(() => {});
+        else v.pause();
       });
     }, { threshold: [0, 0.15] });
 
@@ -366,14 +370,16 @@
 
     if (!track || !cards.length) return;
     let reelTop = 0, reelSpan = 1, maxX = 0, curX = 0, lastProgressPct = -1, lastIdx = -1;
-    let pointerX = -999, pointerY = -999, ribbonVisible = false, tOffset = 0;
+    let pointerX = -999, pointerY = -999, ribbonVisible = false, tOffset = 0, measRaf = 0;
 
     function measure() {
       const vh = window.innerHeight;
       const vw = window.innerWidth;
       if (reducedMotion || vw <= 768) {
-        sec.style.height = 'auto';
+        sec.style.height = '';
         track.style.transform = '';
+        cards.forEach(c => c.style.removeProperty('--vel-tilt'));
+        maxX = 0;
         return;
       }
       maxX = Math.max(0, track.scrollWidth - vw + vw * 0.08);
@@ -382,6 +388,11 @@
       sec.style.height = totalH + 'px';
       reelTop = sec.offsetTop;
       reelSpan = totalH - vh;
+    }
+
+    function scheduleMeasure() {
+      cancelAnimationFrame(measRaf);
+      measRaf = requestAnimationFrame(measure);
     }
 
     if (ribbonPath) {
@@ -448,7 +459,8 @@
       requestAnimationFrame(frame);
     }
 
-    new ResizeObserver(measure).observe(document.body);
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
+    window.addEventListener('orientationchange', scheduleMeasure, { passive: true });
     measure();
     requestAnimationFrame(frame);
   }
@@ -483,37 +495,57 @@
   }
 
   /* -----------------------------------------------------
-     7. THE COOKIE BOOK (Scroll-Driven 3D Page Turns)
+     7. THE COOKIE BOOK (3D Desktop Scroll / Mobile Single-Page Swipe Reader)
      ----------------------------------------------------- */
   function initCookieBook() {
     const sec = document.getElementById('cookie-book');
     if (!sec) return;
+    const stage = sec.querySelector('.bc-book-stage');
     const leaves = [...sec.querySelectorAll('.bc-book-leaf')];
     const chips = [...sec.querySelectorAll('.bc-book-chip')];
-    const spread = sec.querySelector('.bc-book-spread');
+    const prevBtn = sec.querySelector('.bc-book-prev');
+    const nextBtn = sec.querySelector('.bc-book-next');
+    const pageLabel = sec.querySelector('[data-book-page]');
     if (!leaves.length) return;
 
     const pageCount = leaves.length;
-    let secTop = 0, secSpan = 1, p = 0, lastP = -1;
+    let secTop = 0, secSpan = 1, p = 0, lastP = -1, mobileIdx = 0, measRaf = 0;
+
+    function isMobileMode() { return window.innerWidth <= 768; }
+
+    function showMobileLeaf(idx) {
+      mobileIdx = ((idx % pageCount) + pageCount) % pageCount;
+      leaves.forEach((leaf, i) => {
+        leaf.classList.toggle('is-mobile-active', i === mobileIdx);
+        leaf.style.transform = '';
+        leaf.style.zIndex = '';
+      });
+      chips.forEach((c, k) => c.classList.toggle('is-active', k === mobileIdx));
+      if (pageLabel) pageLabel.textContent = `${mobileIdx + 1} / ${pageCount}`;
+    }
 
     function measure() {
       const vh = window.innerHeight;
-      if (reducedMotion) {
-        sec.style.height = 'auto';
+      if (reducedMotion || isMobileMode()) {
+        sec.style.height = '';
+        showMobileLeaf(mobileIdx);
         return;
       }
-      const totalH = Math.round(vh * (1 + pageCount * 0.75));
+      leaves.forEach(l => l.classList.remove('is-mobile-active'));
+      const totalH = Math.round(vh * (1 + pageCount * 0.72));
       sec.style.height = totalH + 'px';
       secTop = sec.offsetTop;
       secSpan = Math.max(1, totalH - vh);
+      updateBook(p);
+    }
+
+    function scheduleMeasure() {
+      cancelAnimationFrame(measRaf);
+      measRaf = requestAnimationFrame(measure);
     }
 
     function updateBook(val) {
-      const isMobile = window.innerWidth <= 768;
-      if (spread) {
-        const shift = isMobile ? 0 : Math.round(clamp(val, 0, 1) * 0);
-        spread.style.transform = `translate3d(${shift}px, 0, 0)`;
-      }
+      if (isMobileMode()) return;
       leaves.forEach((leaf, i) => {
         const t = easeInOut(clamp((val - i - 0.1) / 0.8, 0, 1));
         if (t === 0 || t === 1) {
@@ -530,7 +562,7 @@
     }
 
     function frame() {
-      if (!reducedMotion) {
+      if (!reducedMotion && !isMobileMode() && secSpan > 0) {
         const target = clamp((window.scrollY - secTop) / secSpan, 0, 1) * pageCount;
         p += (target - p) * 0.09;
         if (Math.abs(p - lastP) > 0.001) {
@@ -543,15 +575,28 @@
 
     chips.forEach((chip, k) => {
       chip.addEventListener('click', () => {
-        if (reducedMotion) { updateBook(k); return; }
+        if (isMobileMode() || reducedMotion) { showMobileLeaf(k); return; }
         const targetScroll = secTop + (k / pageCount) * secSpan + 4;
         window.scrollTo({ top: targetScroll, behavior: 'smooth' });
       });
     });
 
-    new ResizeObserver(measure).observe(document.body);
+    prevBtn?.addEventListener('click', () => showMobileLeaf(mobileIdx - 1));
+    nextBtn?.addEventListener('click', () => showMobileLeaf(mobileIdx + 1));
+
+    if (stage) {
+      let bx = 0;
+      stage.addEventListener('touchstart', (e) => { bx = e.changedTouches[0].screenX; }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        if (!isMobileMode()) return;
+        const dx = e.changedTouches[0].screenX - bx;
+        if (Math.abs(dx) > 40) showMobileLeaf(dx < 0 ? mobileIdx + 1 : mobileIdx - 1);
+      }, { passive: true });
+    }
+
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
+    window.addEventListener('orientationchange', scheduleMeasure, { passive: true });
     measure();
-    updateBook(0);
     requestAnimationFrame(frame);
   }
 

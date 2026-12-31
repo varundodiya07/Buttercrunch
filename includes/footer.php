@@ -136,6 +136,7 @@ if ($tickerAnnouncement !== '' && !str_starts_with($tickerAnnouncement, 'Free fr
     <a href="account.php?tab=offers" class="bc-pop-link"><i class="fas fa-ticket"></i> Coupons &amp; Offers</a>
     <a href="about-us.php" class="bc-pop-link"><i class="fas fa-bread-slice"></i> Our Bakery Story</a>
     <a href="contact.php" class="bc-pop-link"><i class="fas fa-envelope"></i> Contact &amp; Bulk Orders</a>
+    <button type="button" id="bcDrawerThemeBtn" class="bc-pop-link border-0 bg-transparent text-start w-100"><i class="fas fa-moon"></i> Toggle Dark / Light Mode</button>
     <hr>
     <div class="small fw-bold text-muted px-2">CATEGORIES</div>
     <?php foreach ($megaCats ?? [] as $mc): ?>
@@ -202,9 +203,9 @@ if ($tickerAnnouncement !== '' && !str_starts_with($tickerAnnouncement, 'Free fr
 <button type="button" id="bcBackToTop" class="bc-backtop" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/js/buttercrunch.js?v=5.0"></script>
+<script src="assets/js/buttercrunch.js?v=6.0"></script>
 <?php if ($activePage === 'index'): ?>
-<script src="assets/js/buttercrunch-stage.js?v=5.0" defer></script>
+<script src="assets/js/buttercrunch-stage.js?v=6.0" defer></script>
 <?php endif; ?>
 </body>
 </html>

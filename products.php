@@ -71,18 +71,19 @@ $rows = bcq("SELECT p.*, c.name AS category_name, c.slug AS category_slug,
 ?>
 
 <main class="bc-wrap bc-section">
-  <div class="bc-section-head">
+  <div class="bc-page-banner">
     <div>
-      <span class="bc-eyebrow">BAKERY CATALOGUE</span>
-      <h1 class="bc-section-title">Fresh Biscuits &amp; Gourmet Cookies</h1>
+      <span class="bc-eyebrow">ARTISAN BAKERY CATALOGUE</span>
+      <h1>FRESH BISCUITS &amp; SIGNATURE COOKIES</h1>
+      <p>Filter by flavour, pack size, dietary preference, or price — updated live without page reloads.</p>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <span id="bcCatalogCount" class="small fw-semibold text-muted me-2"><?= $totalCount ?> products found</span>
-      <button type="button" class="bc-btn bc-btn-outline bc-btn-sm d-lg-none" data-bs-toggle="collapse" data-bs-target="#bcFilterCol">
+      <span id="bcCatalogCount" class="badge rounded-pill px-3 py-2" style="background:rgba(255,255,255,0.16);color:#FFD329;font-size:12.5px;"><?= $totalCount ?> products found</span>
+      <button type="button" class="bc-btn bc-btn-gold bc-btn-sm d-lg-none" data-bs-toggle="collapse" data-bs-target="#bcFilterCol">
         <i class="fas fa-sliders"></i> Filters
       </button>
       <div class="btn-group" role="group" aria-label="View toggle">
-        <button type="button" class="bc-btn bc-btn-outline bc-btn-sm is-active" id="bcGridBtn" title="Grid View"><i class="fas fa-grip"></i></button>
+        <button type="button" class="bc-btn bc-btn-gold bc-btn-sm is-active" id="bcGridBtn" title="Grid View"><i class="fas fa-grip"></i></button>
         <button type="button" class="bc-btn bc-btn-outline bc-btn-sm" id="bcListBtn" title="List View"><i class="fas fa-list"></i></button>
       </div>
     </div>

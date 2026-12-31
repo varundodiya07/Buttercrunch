@@ -59,28 +59,32 @@ $pageTitle = 'Password Recovery · ButterCrunch';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <main class="bc-wrap bc-section">
-  <div class="bc-panel mx-auto" style="max-width:460px;">
-    <span class="bc-eyebrow">ACCOUNT SECURITY</span>
-    <h1 class="mb-2"><?= $tokenParam ? 'Choose a New Password' : 'Reset Your Password' ?></h1>
-    <?php if ($error): ?><div class="alert alert-danger rounded-3 small"><?= sanitize($error) ?></div><?php endif; ?>
-    <?php if ($notice): ?><div class="alert alert-success rounded-3 small"><?= $notice ?></div><?php endif; ?>
+  <div class="bc-auth-card">
+    <div class="bc-auth-head">
+      <span class="bc-eyebrow">ACCOUNT SECURITY</span>
+      <h1><?= $tokenParam ? 'CHOOSE NEW PASSWORD' : 'RESET YOUR PASSWORD' ?></h1>
+    </div>
+    <div class="bc-auth-body">
+      <?php if ($error): ?><div class="alert alert-danger rounded-3 small"><?= sanitize($error) ?></div><?php endif; ?>
+      <?php if ($notice): ?><div class="alert alert-success rounded-3 small"><?= $notice ?></div><?php endif; ?>
 
-    <?php if ($tokenParam): ?>
-      <form method="POST" class="d-grid gap-3">
-        <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
-        <input type="hidden" name="token" value="<?= sanitize($tokenParam) ?>">
-        <div><label class="form-label small fw-bold">New Password</label><input type="password" name="password" class="form-control" minlength="6" required></div>
-        <div><label class="form-label small fw-bold">Confirm Password</label><input type="password" name="confirm_password" class="form-control" minlength="6" required></div>
-        <button type="submit" class="bc-btn bc-btn-gold w-100">Update Password →</button>
-      </form>
-    <?php else: ?>
-      <p class="small text-muted">Enter your registered email address to generate a time-limited password reset link.</p>
-      <form method="POST" class="d-grid gap-3">
-        <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
-        <div><label class="form-label small fw-bold">Email Address</label><input type="email" name="email" class="form-control" required></div>
-        <button type="submit" class="bc-btn bc-btn-primary w-100">Request Reset Link</button>
-      </form>
-    <?php endif; ?>
+      <?php if ($tokenParam): ?>
+        <form method="POST" class="d-grid gap-3">
+          <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
+          <input type="hidden" name="token" value="<?= sanitize($tokenParam) ?>">
+          <div><label class="form-label small fw-bold">New Password</label><input type="password" name="password" class="form-control" minlength="6" required></div>
+          <div><label class="form-label small fw-bold">Confirm Password</label><input type="password" name="confirm_password" class="form-control" minlength="6" required></div>
+          <button type="submit" class="bc-btn bc-btn-gold w-100">Update Password →</button>
+        </form>
+      <?php else: ?>
+        <p class="small text-muted">Enter your registered email address to generate a time-limited password reset link.</p>
+        <form method="POST" class="d-grid gap-3">
+          <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
+          <div><label class="form-label small fw-bold">Email Address</label><input type="email" name="email" class="form-control" required></div>
+          <button type="submit" class="bc-btn bc-btn-primary w-100">Request Reset Link</button>
+        </form>
+      <?php endif; ?>
+    </div>
   </div>
 </main>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

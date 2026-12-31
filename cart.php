@@ -262,10 +262,10 @@ require_once __DIR__ . '/includes/header.php';
             </form>
           </div>
         <?php else: ?>
-          <form method="POST" class="d-flex gap-2">
+          <form method="POST" class="d-flex flex-wrap gap-2">
             <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
             <input type="hidden" name="cart_action" value="apply_coupon">
-            <input type="text" name="coupon_code" class="form-control text-uppercase fw-bold" placeholder="Enter coupon code (e.g. DELIGHT10)" required>
+            <input type="text" name="coupon_code" class="form-control text-uppercase fw-bold" style="flex:1 1 180px;min-width:0;" placeholder="Enter coupon code (e.g. DELIGHT10)" required>
             <button type="submit" class="bc-btn bc-btn-primary">Apply</button>
           </form>
         <?php endif; ?>
@@ -274,21 +274,27 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- Summary Sidebar -->
     <div class="col-lg-4">
-      <div class="bc-panel position-sticky" style="top:92px;">
-        <h4 class="mb-3 pb-2 border-bottom">Order Summary</h4>
-        <div class="d-flex justify-content-between small mb-2"><span>Selected Items (<?= $bag['selected_count'] ?>)</span><strong>₹<?= number_format($bag['subtotal'], 2) ?></strong></div>
-        <div class="d-flex justify-content-between small mb-2"><span>Standard Delivery</span><strong><?= $bag['shipping_fee'] > 0 ? '₹' . number_format($bag['shipping_fee'], 2) : '<span class="text-success">FREE</span>' ?></strong></div>
-        <?php if ($bag['gift_wrap_fee'] > 0): ?><div class="d-flex justify-content-between small mb-2"><span>Gift Wrapping</span><strong>₹<?= number_format($bag['gift_wrap_fee'], 2) ?></strong></div><?php endif; ?>
-        <?php if ($bag['discount'] > 0): ?><div class="d-flex justify-content-between small mb-2 text-success"><span>Coupon Savings</span><strong>−₹<?= number_format($bag['discount'], 2) ?></strong></div><?php endif; ?>
-        <hr>
-        <div class="d-flex justify-content-between align-items-baseline mb-2">
-          <strong class="fs-5">Total Payable</strong>
-          <strong class="fs-3" style="color:var(--bc-caramel);">₹<?= number_format($bag['grand_total'], 2) ?></strong>
+      <div class="bc-ticket-card position-sticky" style="top:92px;">
+        <div class="bc-ticket-head">
+          <small>LIVE BAKERY RECEIPT</small>
+          <h4>ORDER SUMMARY</h4>
         </div>
-        <?php if ($bag['total_savings'] > 0): ?>
-          <div class="small text-success fw-semibold mb-3"><i class="fas fa-sparkles me-1"></i>Total savings on this bag: ₹<?= number_format($bag['total_savings'], 2) ?></div>
-        <?php endif; ?>
-        <a href="checkout.php" class="bc-btn bc-btn-gold w-100 <?= $bag['selected_count'] <= 0 ? 'disabled' : '' ?>">Proceed to Checkout →</a>
+        <div class="bc-ticket-body">
+          <div class="d-flex justify-content-between small mb-2"><span>Selected Items (<?= $bag['selected_count'] ?>)</span><strong>₹<?= number_format($bag['subtotal'], 2) ?></strong></div>
+          <div class="d-flex justify-content-between small mb-2"><span>Standard Delivery</span><strong><?= $bag['shipping_fee'] > 0 ? '₹' . number_format($bag['shipping_fee'], 2) : '<span class="text-success">FREE</span>' ?></strong></div>
+          <?php if ($bag['gift_wrap_fee'] > 0): ?><div class="d-flex justify-content-between small mb-2"><span>Gift Wrapping</span><strong>₹<?= number_format($bag['gift_wrap_fee'], 2) ?></strong></div><?php endif; ?>
+          <?php if ($bag['discount'] > 0): ?><div class="d-flex justify-content-between small mb-2 text-success"><span>Coupon Savings</span><strong>−₹<?= number_format($bag['discount'], 2) ?></strong></div><?php endif; ?>
+        </div>
+        <div class="bc-ticket-foot">
+          <div class="d-flex justify-content-between align-items-baseline mb-2">
+            <strong class="small text-uppercase fw-bold">Total Payable</strong>
+            <strong class="bc-ticket-total">₹<?= number_format($bag['grand_total'], 2) ?></strong>
+          </div>
+          <?php if ($bag['total_savings'] > 0): ?>
+            <div class="small text-success fw-semibold mb-3"><i class="fas fa-sparkles me-1"></i>Total savings on this bag: ₹<?= number_format($bag['total_savings'], 2) ?></div>
+          <?php endif; ?>
+          <a href="checkout.php" class="bc-btn bc-btn-gold w-100 <?= $bag['selected_count'] <= 0 ? 'disabled' : '' ?>">Proceed to Checkout →</a>
+        </div>
       </div>
     </div>
   </div>

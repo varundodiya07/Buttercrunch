@@ -170,13 +170,13 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
           <?php foreach ($trayProducts as $ti => $tp): $tImg = bc_image_url($tp['image']); ?>
             <div class="bc-tray-slot <?= $ti === 0 ? 'is-active' : '' ?>">
               <button type="button" class="bc-tray-cookie" aria-label="Select <?= sanitize($tp['name']) ?>">
-                <img src="<?= $tImg ?>" data-hires="<?= $tImg ?>" alt="<?= sanitize($tp['name']) ?>">
+                <img src="<?= $tImg ?>" data-hires="<?= $tImg ?>" onerror="this.src='assets/placeholder.svg'" alt="<?= sanitize($tp['name']) ?>">
               </button>
               <div class="bc-tray-burst" aria-hidden="true">
-                <span style="--bx:-92px;--by:-66px;">PURE BUTTER</span>
-                <span style="--bx:94px;--by:-58px;">BELGIAN COCOA</span>
-                <span style="--bx:-96px;--by:62px;">ROASTED NUTS</span>
-                <span style="--bx:88px;--by:66px;">SMALL BATCH</span>
+                <span style="--bx:-62px;--by:-48px;">PURE BUTTER</span>
+                <span style="--bx:64px;--by:-42px;">BELGIAN COCOA</span>
+                <span style="--bx:-64px;--by:44px;">ROASTED NUTS</span>
+                <span style="--bx:58px;--by:48px;">SMALL BATCH</span>
               </div>
             </div>
           <?php endforeach; ?>
@@ -504,6 +504,11 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
         <?php foreach ($bookChapters as $ch): ?>
           <button type="button" class="bc-book-chip"><?= sanitize(strtoupper($ch['name'])) ?></button>
         <?php endforeach; ?>
+      </div>
+      <div class="bc-book-mobile-nav">
+        <button type="button" class="bc-btn bc-btn-outline bc-btn-sm bc-book-prev" aria-label="Previous chapter">← Prev</button>
+        <span class="small fw-bold" data-book-page>1 / <?= count($bookChapters) + 1 ?></span>
+        <button type="button" class="bc-btn bc-btn-primary bc-btn-sm bc-book-next" aria-label="Next chapter">Next →</button>
       </div>
     </div>
   </section>

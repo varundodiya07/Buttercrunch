@@ -264,17 +264,15 @@ require_once __DIR__ . '/includes/header.php';
     <!-- Main Dashboard Pane -->
     <div>
       <?php if ($tab === 'dashboard'): ?>
-        <div class="bc-panel">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div>
-              <span class="bc-eyebrow">WELCOME BACK</span>
-              <h1 class="mb-1">Hello, <?= sanitize($user['name']) ?></h1>
-              <p class="small text-muted mb-0">Manage your fresh cookie orders, saved addresses, loyalty tier, and support tickets.</p>
-            </div>
-            <div class="d-flex gap-2">
-              <a href="products.php" class="bc-btn bc-btn-gold bc-btn-sm">Shop Fresh Cookies</a>
-              <a href="orders.php" class="bc-btn bc-btn-outline bc-btn-sm">Track Orders</a>
-            </div>
+        <div class="bc-page-banner mb-4">
+          <div>
+            <span class="bc-eyebrow">WELCOME BACK</span>
+            <h1>HELLO, <?= sanitize(strtoupper($user['name'])) ?></h1>
+            <p>Manage your fresh cookie orders, saved addresses, loyalty tier, and support tickets.</p>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="products.php" class="bc-btn bc-btn-gold bc-btn-sm">Shop Fresh Cookies</a>
+            <a href="orders.php" class="bc-btn bc-btn-outline bc-btn-sm">Track Orders</a>
           </div>
         </div>
 
@@ -516,11 +514,11 @@ require_once __DIR__ . '/includes/header.php';
                     <?= nl2br(sanitize($tm['body'])) ?>
                   </div>
                 <?php endforeach; ?>
-                <form method="POST" class="d-flex gap-2 mt-2">
+                <form method="POST" class="d-flex flex-wrap gap-2 mt-2">
                   <input type="hidden" name="csrf" value="<?= get_csrf_token() ?>">
                   <input type="hidden" name="task" value="reply">
                   <input type="hidden" name="pid" value="<?= (int)$tk['id'] ?>">
-                  <input name="body" class="form-control form-control-sm" required maxlength="1500" placeholder="Add a reply...">
+                  <input name="body" class="form-control form-control-sm" style="flex:1 1 180px;min-width:0;" required maxlength="1500" placeholder="Add a reply...">
                   <button type="submit" class="bc-btn bc-btn-primary bc-btn-sm">Send</button>
                 </form>
               </div>
@@ -561,7 +559,7 @@ require_once __DIR__ . '/includes/header.php';
 
           <div class="row g-2 mb-4">
             <?php foreach ($loyalty['all_tiers'] as $tr): ?>
-              <div class="col"><div class="p-2 rounded-3 border text-center small <?= $tr['name'] === $loyalty['tier']['name'] ? 'border-warning border-2' : '' ?>">
+              <div class="col-6 col-sm-4 col-md"><div class="p-2 rounded-3 border text-center small <?= $tr['name'] === $loyalty['tier']['name'] ? 'border-warning border-2' : '' ?>">
                 <strong class="d-block"><?= sanitize($tr['name']) ?></strong>
                 <span class="text-muted"><?= (int)$tr['min_points'] ?>+ pts</span>
               </div></div>
@@ -570,7 +568,7 @@ require_once __DIR__ . '/includes/header.php';
 
           <div class="p-3 rounded-4 border mb-4" style="background:var(--bc-surface-alt);">
             <strong class="small d-block mb-1">Your Referral Code</strong>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
               <code class="fs-5 fw-bold"><?= sanitize($refCode) ?></code>
               <button type="button" class="bc-btn bc-btn-outline bc-btn-sm" onclick="navigator.clipboard?.writeText('<?= BASE_URL ?>register.php?ref=<?= sanitize($refCode) ?>');bcToast('Referral link copied!')">Copy Referral Link</button>
             </div>

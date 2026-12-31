@@ -137,23 +137,24 @@ require_once __DIR__ . '/includes/header.php';
     $maxIdx = array_search($currentStage, $allStages, true);
     if ($maxIdx === false) $maxIdx = $stageFallbackIdx[$ord['order_status']] ?? 0;
   ?>
-    <article class="bc-panel">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 border-bottom mb-3">
+    <article class="bc-order-card">
+      <div class="bc-order-head">
         <div>
-          <strong class="fs-5 font-monospace">#<?= sanitize($ord['order_number']) ?></strong>
-          <div class="small text-muted">Placed <?= date('d M Y, h:i A', strtotime($ord['created_at'])) ?> · <?= sanitize($ord['payment_method']) ?><?php /* BC-UPI7 */ if($ord['payment_method']==='UPI'):?>
-<a class="btn btn-sm btn-outline-dark ms-2" href="upi.php?id=<?=(int)$ord['id']?>"><?=$ord['payment_status']==='Pending' && $ord['order_status']==='Pending'?'Pay / check UPI':'UPI details'?></a>
+          <strong class="fs-5 font-monospace text-white">#<?= sanitize($ord['order_number']) ?></strong>
+          <div class="small" style="color:rgba(255,248,238,0.86);">Placed <?= date('d M Y, h:i A', strtotime($ord['created_at'])) ?> · <?= sanitize($ord['payment_method']) ?><?php /* BC-UPI7 */ if($ord['payment_method']==='UPI'):?>
+<a class="badge rounded-pill ms-2 text-decoration-none" style="background:var(--bc-yellow);color:var(--bc-ink);" href="upi.php?id=<?=(int)$ord['id']?>"><?=$ord['payment_status']==='Pending' && $ord['order_status']==='Pending'?'Pay / check UPI':'UPI details'?></a>
 <?php endif?> · <?= sanitize($ord['order_status']==='Cancelled' && $ord['payment_status']==='Pending'?'No payment due':$ord['payment_status']) ?></div>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <?php if (!empty($ord['estimated_delivery']) && $ord['order_status'] !== 'Delivered' && $ord['order_status'] !== 'Cancelled'): ?>
-            <span class="badge bg-info-subtle text-dark">ETA: <?= date('d M Y', strtotime($ord['estimated_delivery'])) ?></span>
+            <span class="badge rounded-pill" style="background:rgba(255,255,255,0.16);color:#fff;">ETA: <?= date('d M Y', strtotime($ord['estimated_delivery'])) ?></span>
           <?php endif; ?>
-          <span class="badge <?= $ord['order_status'] === 'Delivered' ? 'bg-success' : ($ord['order_status'] === 'Cancelled' ? 'bg-danger' : 'bg-warning text-dark') ?> px-3 py-2 rounded-pill">
+          <span class="badge px-3 py-2 rounded-pill" style="background:<?= $ord['order_status'] === 'Delivered' ? '#198754' : ($ord['order_status'] === 'Cancelled' ? '#181012' : 'var(--bc-yellow)') ?>;color:<?= ($ord['order_status'] === 'Delivered' || $ord['order_status'] === 'Cancelled') ? '#fff' : 'var(--bc-ink)' ?>;">
             <?= sanitize($ord['order_status']) ?>
           </span>
         </div>
       </div>
+      <div class="bc-order-body">
 
       <!-- Visual Order Timeline -->
       <?php if ($ord['order_status'] !== 'Cancelled'): ?>
@@ -240,8 +241,8 @@ require_once __DIR__ . '/includes/header.php';
         <input type="hidden" name="order_action" value="cancel_order">
         <input type="hidden" name="order_id" value="<?= $oid ?>">
         <label class="small fw-bold mb-1">Cancellation Reason *</label>
-        <div class="d-flex gap-2">
-          <input name="cancel_reason" class="form-control form-control-sm" required placeholder="Changed my mind / Ordered by mistake / Wrong address">
+        <div class="d-flex flex-wrap gap-2">
+          <input name="cancel_reason" class="form-control form-control-sm" style="flex:1 1 180px;min-width:0;" required placeholder="Changed my mind / Ordered by mistake / Wrong address">
           <button type="submit" class="bc-btn bc-btn-primary bc-btn-sm">Confirm Cancel</button>
         </div>
       </form>
@@ -257,6 +258,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-12"><textarea name="details" class="form-control form-control-sm" rows="2" placeholder="Additional details..."></textarea></div>
         <div class="col-12"><button type="submit" class="bc-btn bc-btn-primary bc-btn-sm">Submit Request</button></div>
       </form>
+      </div>
     </article>
   <?php endforeach; endif; ?>
 </main>

@@ -50,7 +50,7 @@ $pageDescription = $pageDescription ?? 'ButterCrunch Artisan Bakery — Handcraf
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/buttercrunch.css?v=5.0">
+  <link rel="stylesheet" href="assets/css/buttercrunch.css?v=6.0">
   <?php if (!empty($extraHeadHtml)) echo $extraHeadHtml; ?>
 </head>
 <body class="shop <?= $shopPage === 'index' ? 'is-home' : 'is-inner' ?>">
@@ -115,6 +115,10 @@ $pageDescription = $pageDescription ?? 'ButterCrunch Artisan Bakery — Handcraf
 
       <!-- Right Action Controls -->
       <div class="bc-header-actions">
+        <button type="button" class="bc-action-btn d-md-none" id="bcMobileSearchBtn" aria-label="Toggle search" aria-expanded="false" aria-controls="bcSearchBox" title="Search">
+          <i class="fas fa-magnifying-glass"></i>
+        </button>
+
         <button type="button" class="bc-pin-pill d-none d-xl-inline-flex" id="bcPinOpenBtn" aria-label="Select delivery PIN code" title="Delivery PIN">
           <i class="fas fa-location-dot"></i>
           <strong id="bcHeaderPinLabel"><?= $activePin ? sanitize($activePin['pincode']) : 'PIN' ?></strong>
@@ -122,7 +126,7 @@ $pageDescription = $pageDescription ?? 'ButterCrunch Artisan Bakery — Handcraf
 
         <a href="<?= $shopPage === 'index' ? '#build-box' : 'index.php#build-box' ?>" class="bc-nav-cta-outline d-none d-lg-inline-flex">BUILD A BOX</a>
 
-        <button type="button" class="bc-action-btn" id="bcThemeBtn" aria-label="Toggle light or dark mode" aria-pressed="false" title="Theme">
+        <button type="button" class="bc-action-btn d-none d-sm-inline-flex" id="bcThemeBtn" aria-label="Toggle light or dark mode" aria-pressed="false" title="Theme">
           <i class="fas fa-moon"></i>
         </button>
 

@@ -3,8 +3,9 @@ require_once __DIR__ . '/config/config.php';
 
 $product_id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$product_id || $product_id <= 0) {
+    http_response_code(404);
     require_once __DIR__ . '/includes/header.php';
-    echo '<main class="bc-wrap bc-section"><div class="bc-empty-state"><i class="fas fa-cookie-bite"></i><h2>Invalid Product Link</h2><p>No valid biscuit ID was specified.</p><a href="products.php" class="bc-btn bc-btn-primary">Browse All Cookies</a></div></main>';
+    echo '<main class="bc-wrap bc-section"><div class="bc-empty-state"><i class="fas fa-cookie-bite"></i><h1 class="bc-section-title mb-2">Invalid Cookie Link</h1><p class="text-muted mb-3">No valid biscuit ID was specified.</p><a href="products.php" class="bc-btn bc-btn-gold">Browse All Cookies →</a></div></main>';
     require_once __DIR__ . '/includes/footer.php';
     exit();
 }
@@ -15,8 +16,9 @@ $product = bcq("SELECT p.*, c.name AS category_name, c.slug AS category_slug
                 WHERE p.id = ? LIMIT 1", [$product_id])->fetch(PDO::FETCH_ASSOC);
 
 if (!$product) {
+    http_response_code(404);
     require_once __DIR__ . '/includes/header.php';
-    echo '<main class="bc-wrap bc-section"><div class="bc-empty-state"><i class="fas fa-cookie-bite"></i><h2>Cookie Not Found</h2><p>This item may have been removed or renamed.</p><a href="products.php" class="bc-btn bc-btn-primary">Browse All Cookies</a></div></main>';
+    echo '<main class="bc-wrap bc-section"><div class="bc-empty-state"><i class="fas fa-cookie-bite"></i><h1 class="bc-section-title mb-2">Cookie Not Found</h1><p class="text-muted mb-3">This small batch may have sold out or been moved.</p><a href="products.php" class="bc-btn bc-btn-gold">Browse All Cookies →</a></div></main>';
     require_once __DIR__ . '/includes/footer.php';
     exit();
 }
@@ -205,16 +207,21 @@ require_once __DIR__ . '/includes/header.php';
           <button type="button" class="bc-icon-pill position-absolute top-0 end-0 m-3 z-3" onclick="pdpOpenLightbox()" title="Fullscreen Viewer" aria-label="Open fullscreen image viewer">
             <i class="fas fa-expand"></i>
           </button>
+          <?php if (count($media_list) > 1 && $media_list[1]['type'] === 'image'): ?>
+            <button type="button" id="pdpCrackToggle" class="bc-btn bc-btn-gold bc-btn-sm position-absolute bottom-0 end-0 m-3 z-3" onclick="pdpToggleInsideView()" style="padding:6px 14px;font-size:11px;">
+              <i class="fas fa-cookie-bite"></i> Inside Reveal
+            </button>
+          <?php endif; ?>
           <div id="pdpStageInner" class="w-100 h-100 d-flex align-items-center justify-content-center">
-            <img id="mainMediaImg" src="<?= sanitize($media_list[0]['src']) ?>" alt="<?= sanitize($product['name']) ?>" class="img-fluid" style="max-height:440px;object-fit:contain;cursor:zoom-in;transition:transform 0.3s ease;">
+            <img id="mainMediaImg" src="<?= sanitize($media_list[0]['src']) ?>" onerror="this.src='assets/placeholder.svg'" alt="<?= sanitize($product['name']) ?>" class="img-fluid" style="max-height:440px;object-fit:contain;cursor:zoom-in;transition:transform 0.3s ease;">
           </div>
         </div>
 
         <?php if (count($media_list) > 1): ?>
-        <div class="d-flex gap-2 overflow-auto pb-1">
+        <div class="pdp-thumb-strip">
           <?php foreach ($media_list as $idx => $m): ?>
             <button type="button" class="pdp-thumb border rounded-3 p-1 bg-white position-relative <?= $idx === 0 ? 'border-warning border-2' : '' ?>" style="width:74px;height:74px;flex-shrink:0;" onclick="pdpSwitchMedia(<?= $idx ?>)">
-              <img src="<?= sanitize($m['thumb']) ?>" alt="View <?= $idx + 1 ?>" class="w-100 h-100 rounded-2 object-fit-cover">
+              <img loading="lazy" src="<?= sanitize($m['thumb']) ?>" onerror="this.src='assets/placeholder.svg'" alt="View <?= $idx + 1 ?>" class="w-100 h-100 rounded-2 object-fit-cover">
               <?php if ($m['type'] !== 'image'): ?>
                 <span class="position-absolute top-50 start-50 translate-middle badge rounded-pill bg-dark"><i class="fas fa-play"></i></span>
               <?php endif; ?>
@@ -233,7 +240,7 @@ require_once __DIR__ . '/includes/header.php';
           <small class="text-muted font-monospace">SKU: <?= sanitize($product['sku'] ?: ('BC-CK-' . $product_id)) ?></small>
         </div>
 
-        <h1 class="mb-2" style="font-size:clamp(26px,3vw,36px);"><?= sanitize($product['name']) ?></h1>
+        <h1 class="bc-display mb-2" style="font-size:clamp(30px,3.6vw,46px);color:var(--bc-crimson);"><?= sanitize($product['name']) ?></h1>
 
         <!-- Real Verified Ratings -->
         <div class="d-flex flex-wrap align-items-center gap-3 mb-3 small">
@@ -613,12 +620,12 @@ require_once __DIR__ . '/includes/header.php';
 
 <!-- Sticky Mobile Add to Cart Bar -->
 <?php if ((int)$product['stock'] > 0): ?>
-<div class="d-md-none position-fixed start-0 end-0 p-2 px-3 d-flex align-items-center justify-content-between gap-2 shadow-lg" style="bottom:62px;z-index:1040;background:var(--bc-surface);border-top:1px solid var(--bc-border);">
-  <div>
-    <div class="small fw-bold text-truncate" style="max-width:160px;"><?= sanitize($product['name']) ?></div>
-    <div class="fw-bold" id="pdpStickyPrice"><?= CURRENCY . number_format($effPrice, 2) ?></div>
+<div id="pdpStickyBar" class="bc-pdp-sticky d-md-none">
+  <div style="min-width:0;">
+    <div class="small fw-bold text-truncate"><?= sanitize($product['name']) ?></div>
+    <div class="fw-bold" id="pdpStickyPrice" style="color:var(--bc-crimson);"><?= CURRENCY . number_format($effPrice, 2) ?></div>
   </div>
-  <button type="button" class="bc-btn bc-btn-gold bc-btn-sm" onclick="pdpAddToCart()">+ Add to Bag</button>
+  <button type="button" class="bc-btn bc-btn-gold bc-btn-sm flex-shrink-0" onclick="pdpAddToCart()">+ Add to Bag</button>
 </div>
 <?php endif; ?>
 
@@ -649,7 +656,7 @@ function pdpSwitchMedia(idx) {
     b.classList.toggle('border-2', i === idx);
   });
   if (item.type === 'image') {
-    stage.innerHTML = `<img id="mainMediaImg" src="${item.src}" alt="" class="img-fluid" style="max-height:440px;object-fit:contain;cursor:zoom-in;transition:transform 0.3s ease;">`;
+    stage.innerHTML = `<img id="mainMediaImg" src="${item.src}" onerror="this.src='assets/placeholder.svg'" alt="" class="img-fluid" style="max-height:440px;object-fit:contain;cursor:zoom-in;transition:transform 0.3s ease;">`;
   } else if (item.type === 'video') {
     stage.innerHTML = `<video controls autoplay muted class="w-100 rounded-3" style="max-height:440px;"><source src="${item.src}"></video>`;
   } else {
@@ -676,6 +683,13 @@ function pdpOpenLightbox() {
   if (!img) return;
   document.getElementById('pdpLightboxImg').src = img.src;
   document.getElementById('pdpLightbox').showModal();
+}
+
+function pdpToggleInsideView() {
+  const nextIdx = pdpState.curIdx === 0 ? 1 : 0;
+  pdpSwitchMedia(nextIdx);
+  const btn = document.getElementById('pdpCrackToggle');
+  if (btn) btn.innerHTML = nextIdx === 1 ? '<i class="fas fa-rotate-left"></i> Exterior View' : '<i class="fas fa-cookie-bite"></i> Inside Reveal';
 }
 
 function pdpSelectVariant(btn) {

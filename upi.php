@@ -33,7 +33,7 @@ $paid=$r['payment_status']==='Paid';$open=upOpen($r);
 $automatic=$r['channel']==='auto';
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UPI payment · ButterCrunch</title><link rel="stylesheet" href="assets/bcup/pay.css"></head>
+<title>UPI payment · ButterCrunch</title><link rel="stylesheet" href="assets/bcup/pay.css?v=2"></head>
 <body class="up-body">
 <main class="up customer">
 <header><a href="index.php" class="brand">ButterCrunch</a><a href="orders.php">My orders ↗</a></header>

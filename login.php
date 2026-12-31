@@ -52,34 +52,35 @@ $pageTitle = 'Sign In · ButterCrunch';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <main class="bc-wrap bc-section">
-  <div class="bc-panel mx-auto" style="max-width:460px;">
-    <div class="text-center mb-4">
+  <div class="bc-auth-card">
+    <div class="bc-auth-head">
       <span class="bc-eyebrow">WELCOME BACK</span>
-      <h1 class="mb-1">Sign In to ButterCrunch</h1>
-      <p class="small text-muted mb-0">Track orders, manage addresses, and redeem bakery offers.</p>
+      <h1>SIGN IN TO BUTTERCRUNCH</h1>
+      <p>Track fresh batches, manage saved addresses, and redeem bakery offers.</p>
     </div>
+    <div class="bc-auth-body">
+      <?php if ($error): ?><div class="alert alert-danger rounded-3 small"><?= sanitize($error) ?></div><?php endif; ?>
+      <?php if ($success): ?><div class="alert alert-success rounded-3 small"><?= sanitize($success) ?></div><?php endif; ?>
 
-    <?php if ($error): ?><div class="alert alert-danger rounded-3 small"><?= sanitize($error) ?></div><?php endif; ?>
-    <?php if ($success): ?><div class="alert alert-success rounded-3 small"><?= sanitize($success) ?></div><?php endif; ?>
-
-    <form method="POST" action="login.php" class="d-grid gap-3">
-      <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
-      <div>
-        <label class="form-label small fw-bold">Email Address</label>
-        <input type="email" name="email" class="form-control" required value="<?= sanitize($_POST['email'] ?? '') ?>" placeholder="you@example.com">
-      </div>
-      <div>
-        <div class="d-flex justify-content-between align-items-center mb-1">
-          <label class="form-label small fw-bold m-0">Password</label>
-          <a href="forgot-password.php" class="small" style="color:var(--bc-caramel);">Forgot password?</a>
+      <form method="POST" action="login.php" class="d-grid gap-3">
+        <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
+        <div>
+          <label class="form-label small fw-bold">Email Address</label>
+          <input type="email" name="email" class="form-control" required value="<?= sanitize($_POST['email'] ?? '') ?>" placeholder="you@example.com">
         </div>
-        <input type="password" name="password" class="form-control" required placeholder="••••••••">
-      </div>
-      <button type="submit" class="bc-btn bc-btn-gold w-100">Sign In →</button>
-    </form>
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-bold m-0">Password</label>
+            <a href="forgot-password.php" class="small fw-semibold" style="color:var(--bc-crimson);">Forgot password?</a>
+          </div>
+          <input type="password" name="password" class="form-control" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="bc-btn bc-btn-gold w-100">Sign In →</button>
+      </form>
 
-    <div class="text-center mt-4 pt-3 border-top small">
-      New to ButterCrunch? <a href="register.php" class="fw-bold" style="color:var(--bc-caramel);">Create an Account</a>
+      <div class="text-center mt-4 pt-3 border-top small">
+        New to ButterCrunch? <a href="register.php" class="fw-bold" style="color:var(--bc-crimson);">Create an Account</a>
+      </div>
     </div>
   </div>
 </main>

@@ -22,20 +22,21 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <main class="bc-wrap bc-section">
-  <div class="bc-panel mx-auto" style="max-width:760px;">
-    <div class="text-center pb-4 border-bottom mb-4">
-      <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success mb-3" style="width:68px;height:68px;font-size:30px;">
+  <div class="bc-ticket-card mx-auto" style="max-width:780px;">
+    <div class="bc-ticket-head text-center py-4">
+      <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width:68px;height:68px;font-size:30px;background:var(--bc-yellow);color:var(--bc-ink);">
         <i class="fas fa-circle-check"></i>
       </div>
-      <span class="bc-eyebrow d-block">STEP 5 · ORDER CONFIRMED</span>
-      <h1 class="mb-2">Thank You! Your Fresh Batch is Queued</h1>
-      <p class="text-muted mb-2">Order Number: <strong class="font-monospace"><?= sanitize($order['order_number']) ?></strong></p>
+      <small>STEP 5 · ORDER CONFIRMED</small>
+      <h1 class="bc-display text-white mb-2" style="font-size:clamp(30px,4vw,44px);">THANK YOU! YOUR FRESH BATCH IS QUEUED</h1>
+      <p class="mb-2" style="color:rgba(255,248,238,0.9);">Order Number: <strong class="font-monospace" style="color:var(--bc-yellow);"><?= sanitize($order['order_number']) ?></strong></p>
       <?php if (!empty($order['estimated_delivery'])): ?>
-        <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill px-3 py-2">
+        <span class="badge rounded-pill px-3 py-2" style="background:var(--bc-yellow);color:var(--bc-ink);">
           Estimated Delivery: <?= date('D, d M Y', strtotime($order['estimated_delivery'])) ?>
         </span>
       <?php endif; ?>
     </div>
+    <div class="bc-ticket-body">
 
     <div class="row g-3 small mb-4">
       <div class="col-md-6">
@@ -75,6 +76,7 @@ require_once __DIR__ . '/includes/header.php';
       </a>
       <a href="orders.php?ord=<?= urlencode($order['order_number']) ?>" class="bc-btn bc-btn-primary">Track Order →</a>
       <a href="products.php" class="bc-btn bc-btn-outline">Continue Shopping</a>
+    </div>
     </div>
   </div>
 </main>

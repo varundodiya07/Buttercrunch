@@ -4,9 +4,9 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <main class="bc-wrap bc-section">
-  <div class="bc-panel" style="background:linear-gradient(135deg,#321B14 0%,#171310 100%);color:#FFF8EB;border-color:#F4B942;">
-    <span class="bc-eyebrow text-warning">OUR ARTISAN BAKERY</span>
-    <h1 class="text-white display-5 mb-2">Every Bite, Pure Delight.</h1>
+  <div class="bc-panel" style="background:linear-gradient(135deg,#8C0F25 0%,#5A0817 100%);color:#FFF8EE;border-color:#FFD329;">
+    <span class="bc-eyebrow" style="color:#FFD329;">OUR ARTISAN BAKERY</span>
+    <h1 class="bc-display text-white display-4 mb-2">EVERY BITE, PURE DELIGHT.</h1>
     <p class="mb-0" style="color:#DFCBB5;max-width:640px;">
       <?= SITE_NAME ?> began with a clear conviction: butter biscuits should taste like they were baked fresh in a patisserie kitchen—with real cultured butter, unhurried oven warmth, and honest ingredients.
     </p>
@@ -16,7 +16,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="col-lg-6">
       <div class="bc-panel h-100 mb-0">
         <span class="bc-eyebrow">SMALL-BATCH CRAFT</span>
-        <h2 class="mb-3">Baked Fresh in Surat, Delivered Across India</h2>
+        <h2 class="bc-display mb-3" style="color:var(--bc-crimson);font-size:32px;">BAKED FRESH IN SURAT, DELIVERED ACROSS INDIA</h2>
         <p class="text-muted">From classic golden butter cookies to double dark chocolate chunk and roasted nut varieties, every batch is mixed, piped, baked, and aroma-sealed in small runs.</p>
         <p class="text-muted mb-0">We never rely on artificial butter essence or hydrogenated oils—only real dairy butter, quality flours, and thoughtfully balanced sweetness.</p>
       </div>
