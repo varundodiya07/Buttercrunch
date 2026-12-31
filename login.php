@@ -38,13 +38,22 @@ $pageTitle = 'Sign In · ButterCrunch';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <main class="bc-wrap bc-section">
-  <div class="bc-auth-card">
-    <div class="bc-auth-head">
-      <span class="bc-eyebrow">CUSTOMER SIGN IN</span>
-      <h1>SIGN IN TO BUTTERCRUNCH</h1>
-      <p>Sign in with your email address and password to manage orders &amp; addresses.</p>
+  <div class="bc-auth-card bc-auth-split">
+    <div class="bc-auth-brand">
+      <div>
+        <span class="bc-eyebrow">WELCOME BACK</span>
+        <h1>SIGN IN TO BUTTERCRUNCH</h1>
+        <p>Freshly baked artisan cookies, delivered warm to your doorstep.</p>
+      </div>
+      <ul class="bc-auth-perks">
+        <li><i class="fa-solid fa-cookie-bite"></i><span>Track oven-fresh batches &amp; live courier updates</span></li>
+        <li><i class="fa-solid fa-location-dot"></i><span>One-tap saved delivery addresses &amp; PIN check</span></li>
+        <li><i class="fa-solid fa-ticket"></i><span>Unlock bakery coupons, rewards &amp; gift boxes</span></li>
+      </ul>
     </div>
     <div class="bc-auth-body">
+      <h2 class="h4 fw-bold mb-1">Customer Sign In</h2>
+      <p class="small text-muted mb-3">Enter your email address and password to continue.</p>
       <?php if ($error): ?><div class="alert alert-danger rounded-3 small" role="alert"><?= sanitize($error) ?></div><?php endif; ?>
       <?php if ($success): ?><div class="alert alert-success rounded-3 small" role="status"><?= sanitize($success) ?></div><?php endif; ?>
 

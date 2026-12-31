@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 require_admin();
-require_once __DIR__ . '/../includes/google_oidc.php';
+require_once __DIR__ . '/../includes/totp.php';
 header('Cache-Control: no-store');
 
 $aid = (int)$_SESSION['admin_id'];
@@ -15,8 +15,8 @@ if (!$admin) {
 $role = bc_admin_role($pdo, $aid);
 $isSuperAdmin = ($role === 'Super Admin');
 $hasPassword = bc_admin_has_password($admin);
-$googleLink = bcq("SELECT * FROM bc_admin_identities WHERE admin_id=? AND provider='google' LIMIT 1", [$aid])->fetch(PDO::FETCH_ASSOC) ?: null;
-$googleCfg = bc_google_config();
+$totpLink = bcq("SELECT * FROM bc_admin_identities WHERE admin_id=? AND provider='totp' LIMIT 1", [$aid])->fetch(PDO::FETCH_ASSOC) ?: null;
+$googleLink = $totpLink;
 $mailCfg = bc_mail_config();
 $currentSidHash = hash('sha256', (string)($_SESSION['bc_admin_auth']['sid_token'] ?? ''));
 
@@ -70,7 +70,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         bcCheck(verify_csrf($_POST['csrf_token'] ?? ''), 'Security validation token expired. Please refresh and retry.');
         $act = (string)($_POST['sec_action'] ?? '');
 
-        if ($act === 'reauth_password') {
+        if ($act === 'reauth_totp') {
+            $scope = preg_replace('/[^a-z0-9_]/', '', (string)($_POST['reauth_scope'] ?? ''));
+            bcCheck(in_array($scope, ['profile_sensitive', 'email_change', 'password_change', 'google_identity', 'session_revoke', 'recovery_settings'], true), 'Invalid scope.');
+            bcCheck((bool)$totpLink, 'Google Authenticator is not enabled.');
+            $code = trim((string)($_POST['reauth_totp'] ?? ''));
+            bcCheck(bc_totp_verify((string)$totpLink['provider_subject'], $code, 1), 'Invalid 6-digit Google Authenticator code.');
+            bc_admin_issue_reauth($aid, $scope, 'totp');
+            bc_admin_log_event($pdo, $aid, 'reauth_success', 'totp', 'success', "Re-authenticated via Google Authenticator for: {$scope}");
+            $_SESSION['sec_flash_ok'] = 'Identity verified via Google Authenticator for 5 minutes.';
+        } elseif ($act === 'reauth_password') {
             $scope = preg_replace('/[^a-z0-9_]/', '', (string)($_POST['reauth_scope'] ?? ''));
             bcCheck(in_array($scope, ['profile_sensitive', 'email_change', 'password_change', 'google_identity', 'session_revoke', 'recovery_settings'], true), 'Invalid re-authentication scope.');
             $res = bc_admin_verify_reauth_password($pdo, $aid, (string)($_POST['reauth_password'] ?? ''), $scope);
@@ -189,25 +198,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             bc_admin_audit($pdo, $aid, 'admin_password_updated', 'Changed own admin password', 'Other sessions revoked');
             bc_admin_notify_security($pdo, $admin, 'notify_security_changes', 'Admin password updated', "Password for {$admin['email']} was changed and all other active admin sessions were signed out.");
             $_SESSION['sec_flash_ok'] = 'Password updated securely. All other active sessions have been signed out.';
-        } elseif ($act === 'start_google_link') {
+        } elseif ($act === 'begin_totp_setup') {
             $destSection = 'google';
-            bcCheck(bc_admin_has_reauth($aid, 'google_identity'), 'Please verify your identity before connecting or changing a Google account.');
-            header('Location: google-login.php?mode=link');
-            exit();
+            bcCheck(bc_admin_has_reauth($aid, 'google_identity'), 'Please verify your identity first before setting up Google Authenticator.');
+            $_SESSION['bc_totp_setup'] = [
+                'secret' => bc_totp_generate_secret(20),
+                'expires_at' => time() + 600,
+            ];
+        } elseif ($act === 'confirm_totp_setup') {
+            $destSection = 'google';
+            bcCheck(bc_admin_has_reauth($aid, 'google_identity'), 'Please verify your identity first.');
+            $setup = $_SESSION['bc_totp_setup'] ?? null;
+            bcCheck(is_array($setup) && !empty($setup['secret']) && time() <= (int)($setup['expires_at'] ?? 0), 'Setup session expired. Generate a new QR code.');
+            $code = trim((string)($_POST['totp_code'] ?? ''));
+            bcCheck(bc_totp_verify((string)$setup['secret'], $code, 1), 'Invalid 6-digit code from Google Authenticator. Please check your device time and try again.');
+
+            $secret = (string)$setup['secret'];
+            if ($totpLink) {
+                bcq("UPDATE bc_admin_identities SET provider_subject=?, provider_email=?, email_verified=1, connected_at=UTC_TIMESTAMP() WHERE id=?", [$secret, $admin['email'], (int)$totpLink['id']]);
+            } else {
+                bcq("INSERT INTO bc_admin_identities (admin_id, provider, provider_subject, provider_email, email_verified, connected_at) VALUES (?,?,?,?,1,UTC_TIMESTAMP())", [$aid, 'totp', $secret, $admin['email']]);
+            }
+            unset($_SESSION['bc_totp_setup']);
+            bc_admin_clear_reauth();
+            bc_admin_log_event($pdo, $aid, 'google_linked', 'totp', 'success', 'Enabled Google Authenticator (TOTP 2FA).');
+            bc_admin_audit($pdo, $aid, 'admin_totp_enabled', 'Enabled Google Authenticator 2FA', 'TOTP secret enrolled');
+            $_SESSION['sec_flash_ok'] = 'Google Authenticator (2FA) is now active on your administrator account!';
         } elseif ($act === 'unlink_google') {
             $destSection = 'google';
-            bcCheck(bc_admin_has_reauth($aid, 'google_identity'), 'Please complete recent identity verification before disconnecting Google authentication.');
-            bcCheck(!empty($_POST['confirm_unlink']), 'Please confirm that you want to disconnect Google sign-in.');
-            bcCheck($hasPassword, 'Cannot disconnect Google authentication because no password is set on this account. Set an account password first.');
-            bcCheck((bool)$googleLink, 'No Google account is currently linked.');
+            bcCheck(bc_admin_has_reauth($aid, 'google_identity'), 'Please complete recent identity verification before disabling Google Authenticator.');
+            bcCheck(!empty($_POST['confirm_unlink']), 'Please confirm disabling Google Authenticator.');
+            bcCheck($hasPassword, 'Cannot disable Google Authenticator because no password is set.');
+            bcCheck((bool)$totpLink, 'Google Authenticator is not currently enabled.');
 
-            $removedEmail = (string)$googleLink['provider_email'];
-            bcq("DELETE FROM bc_admin_identities WHERE id=? AND admin_id=?", [(int)$googleLink['id'], $aid]);
+            bcq("DELETE FROM bc_admin_identities WHERE id=? AND admin_id=?", [(int)$totpLink['id'], $aid]);
             bc_admin_clear_reauth();
-            bc_admin_log_event($pdo, $aid, 'google_unlinked', 'session', 'success', "Disconnected Google account ({$removedEmail})");
-            bc_admin_audit($pdo, $aid, 'admin_google_unlinked', 'Disconnected Google authentication', "Removed {$removedEmail}");
-            bc_admin_notify_security($pdo, $admin, 'notify_security_changes', 'Google account disconnected', "Google sign-in ({$removedEmail}) was disconnected from {$admin['email']}.");
-            $_SESSION['sec_flash_ok'] = 'Google authentication disconnected. Email & Password sign-in remains active.';
+            bc_admin_log_event($pdo, $aid, 'google_unlinked', 'totp', 'success', 'Disabled Google Authenticator (TOTP 2FA).');
+            bc_admin_audit($pdo, $aid, 'admin_totp_disabled', 'Disabled Google Authenticator 2FA', 'Removed TOTP enrollment');
+            $_SESSION['sec_flash_ok'] = 'Google Authenticator (2FA) has been disabled.';
         } elseif ($act === 'revoke_session') {
             $destSection = 'sessions';
             bcCheck(bc_admin_has_reauth($aid, 'session_revoke'), 'Verify your identity first before revoking administrator sessions.');
@@ -637,62 +665,93 @@ $protectionLabel = count($authMethods) >= 2 ? 'Dual-Method Configured' : ($hasPa
       </form>
     </section>
 
-  <?php elseif ($section === 'google'): ?>
+  <?php elseif ($section === 'google'):
+    $totpSetup = $_SESSION['bc_totp_setup'] ?? null;
+    if (is_array($totpSetup) && time() > (int)($totpSetup['expires_at'] ?? 0)) {
+        unset($_SESSION['bc_totp_setup']);
+        $totpSetup = null;
+    }
+    $totpUri = (is_array($totpSetup) && !empty($totpSetup['secret']))
+        ? bc_totp_uri((string)$admin['email'], (string)$totpSetup['secret'], 'ButterCrunch Admin')
+        : '';
+  ?>
     <div class="sec-grid">
       <section class="sec-card">
-        <h2>Google OAuth Connection Status</h2>
-        <p class="sec-sub">Only administrators with a pre-linked Google Subject ID may sign in via Continue with Google. Scopes requested: <code>openid email profile</code>.</p>
+        <h2>Google Authenticator App (TOTP 2FA)</h2>
+        <p class="sec-sub">Protect your administrator login with time-based 6-digit codes that refresh every 30 seconds in the Google Authenticator app.</p>
 
         <div class="sec-item" style="margin-bottom:16px;">
           <div class="sec-item-meta">
-            <strong><?= $googleLink ? sanitize($googleLink['provider_email']) : 'Not Connected' ?></strong>
+            <strong><?= $totpLink ? 'Google Authenticator Enabled' : 'Not Configured' ?></strong>
             <small>
-              <?php if ($googleLink): ?>
-                Linked: <?= sanitize(secFmtIst($googleLink['connected_at'])) ?><br>
-                Last Google sign-in: <?= sanitize(secFmtIst($googleLink['last_login_at'] ?? null)) ?>
+              <?php if ($totpLink): ?>
+                Enabled: <?= sanitize(secFmtIst($totpLink['connected_at'])) ?> · Account: <?= sanitize($admin['email']) ?>
               <?php else: ?>
-                Connect your Google account after identity verification to enable Google Sign-In.
+                Scan a QR code with the Google Authenticator app to enable 2-Step Verification.
               <?php endif ?>
             </small>
           </div>
-          <span class="sec-badge <?= $googleLink ? 'ok' : 'warn' ?>"><?= $googleLink ? 'Connected' : 'Disconnected' ?></span>
+          <span class="sec-badge <?= $totpLink ? 'ok' : 'warn' ?>"><?= $totpLink ? 'Active' : 'Inactive' ?></span>
         </div>
 
-        <?php if (!$googleCfg['configured']): ?>
-          <div class="sec-alert err" style="margin-bottom:14px;">Google OAuth is not ready: <?= sanitize(implode(' ', $googleCfg['issues'])) ?></div>
+        <?php if (is_array($totpSetup) && $totpUri !== '' && $reauthRem > 0): ?>
+          <div style="border:1px solid var(--line);border-radius:14px;padding:16px;background:#fffaf0;margin-bottom:14px;">
+            <strong style="display:block;margin-bottom:8px;">Step 1: Scan QR Code in Google Authenticator</strong>
+            <div id="bcTotpQr" data-uri="<?= sanitize($totpUri) ?>" style="display:inline-block;padding:10px;background:#fff;border-radius:10px;border:1px solid #e5d8c5;"></div>
+            <div style="margin-top:10px;font-size:12.5px;">
+              Or enter setup key manually: <code style="font-weight:700;font-size:13.5px;"><?= sanitize($totpSetup['secret']) ?></code>
+            </div>
+            <form method="post" class="sec-form" style="margin-top:14px;">
+              <input type="hidden" name="csrf_token" value="<?= sanitize(get_csrf_token()) ?>">
+              <input type="hidden" name="sec_action" value="confirm_totp_setup">
+              <input type="hidden" name="return_section" value="google">
+              <div>
+                <label for="totpVerifyCode">Step 2: Enter 6-Digit Code from App *</label>
+                <input type="text" id="totpVerifyCode" name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required style="max-width:200px;letter-spacing:0.25em;font-weight:700;text-align:center;">
+              </div>
+              <div><button type="submit" class="sec-btn sec-btn-gold">Verify &amp; Activate 2FA →</button></div>
+            </form>
+          </div>
+          <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+          <script>
+            (() => {
+              const el = document.getElementById('bcTotpQr');
+              if (el && typeof qrcode === 'function') {
+                const qr = qrcode(0, 'M');
+                qr.addData(el.dataset.uri);
+                qr.make();
+                el.innerHTML = qr.createSvgTag(4, 2);
+              }
+            })();
+          </script>
+        <?php else: ?>
+          <form method="post">
+            <input type="hidden" name="csrf_token" value="<?= sanitize(get_csrf_token()) ?>">
+            <input type="hidden" name="sec_action" value="begin_totp_setup">
+            <input type="hidden" name="return_section" value="google">
+            <button type="submit" class="sec-btn sec-btn-gold" <?= $reauthRem === 0 ? 'disabled' : '' ?>>
+              <?= $totpLink ? 'Rotate / Re-pair Authenticator App →' : 'Setup Google Authenticator →' ?>
+            </button>
+          </form>
         <?php endif ?>
-
-        <div style="display:flex;flex-wrap:wrap;gap:10px;">
-          <?php if ($reauthRem > 0): ?>
-            <a href="google-login.php?mode=link" class="sec-btn sec-btn-gold <?= !$googleCfg['configured'] ? 'disabled' : '' ?>"><?= $googleLink ? 'Change Linked Google Account →' : 'Connect Google Account →' ?></a>
-          <?php else: ?>
-            <a href="security.php?section=google&amp;reauth=google_identity" class="sec-btn sec-btn-outline">Verify Identity to Connect / Disconnect →</a>
-          <?php endif ?>
-        </div>
       </section>
 
       <section class="sec-card">
-        <h2>Disconnect Google Authentication</h2>
-        <p class="sec-sub">Disconnecting removes Google login access for this administrator. Your registered email &amp; password remain intact.</p>
-        <?php if ($googleLink): ?>
-          <?php if (!$hasPassword): ?>
-            <div class="sec-alert err">You must <a href="security.php?section=password">set an account password</a> before disconnecting your only sign-in method.</div>
-          <?php else: ?>
-            <form method="post" class="sec-form">
-              <input type="hidden" name="csrf_token" value="<?= sanitize(get_csrf_token()) ?>">
-              <input type="hidden" name="sec_action" value="unlink_google">
-              <input type="hidden" name="return_section" value="google">
-              <label class="check-row" style="display:flex;gap:8px;align-items:center;font-weight:500;">
-                <input type="checkbox" name="confirm_unlink" value="1" required>
-                <span>I confirm disconnecting <strong><?= sanitize($googleLink['provider_email']) ?></strong> from Admin login.</span>
-              </label>
-              <div>
-                <button type="submit" class="sec-btn sec-btn-danger" <?= $reauthRem === 0 ? 'disabled' : '' ?>>Disconnect Google Account</button>
-              </div>
-            </form>
-          <?php endif ?>
+        <h2>Disable Google Authenticator</h2>
+        <p class="sec-sub">Disabling removes the 6-digit code requirement on sign-in. Your email &amp; password remain active.</p>
+        <?php if ($totpLink): ?>
+          <form method="post" class="sec-form">
+            <input type="hidden" name="csrf_token" value="<?= sanitize(get_csrf_token()) ?>">
+            <input type="hidden" name="sec_action" value="unlink_google">
+            <input type="hidden" name="return_section" value="google">
+            <label class="check-row" style="display:flex;gap:8px;align-items:center;font-weight:500;">
+              <input type="checkbox" name="confirm_unlink" value="1" required>
+              <span>I confirm disabling Google Authenticator 2FA for <strong><?= sanitize($admin['email']) ?></strong>.</span>
+            </label>
+            <div><button type="submit" class="sec-btn sec-btn-danger" <?= $reauthRem === 0 ? 'disabled' : '' ?>>Disable Authenticator</button></div>
+          </form>
         <?php else: ?>
-          <p class="empty">No Google identity is connected right now.</p>
+          <p class="empty">Google Authenticator is not enabled on this account.</p>
         <?php endif ?>
       </section>
     </div>
@@ -981,10 +1040,10 @@ $protectionLabel = count($authMethods) >= 2 ? 'Dual-Method Configured' : ($hasPa
         <div class="sec-item-list">
           <div class="sec-item">
             <div class="sec-item-meta">
-              <strong>Google OAuth 2.0 / OIDC</strong>
-              <small>Redirect URI: <code><?= sanitize($googleCfg['redirect_uri'] ?: 'Not set') ?></code></small>
+              <strong>Google Authenticator (TOTP 2FA)</strong>
+              <small>6-digit rotating codes via Google Authenticator app</small>
             </div>
-            <span class="sec-badge <?= $googleCfg['configured'] ? 'ok' : 'warn' ?>"><?= $googleCfg['configured'] ? 'Ready' : 'Setup Needed' ?></span>
+            <span class="sec-badge ok">Built-in</span>
           </div>
           <div class="sec-item">
             <div class="sec-item-meta">
@@ -1032,11 +1091,19 @@ $protectionLabel = count($authMethods) >= 2 ? 'Dual-Method Configured' : ($hasPa
     </form>
   <?php endif ?>
 
-  <?php if ($googleLink && $googleCfg['configured']): ?>
+  <?php if ($totpLink): ?>
     <?php if ($hasPassword): ?><div style="text-align:center;font-size:11px;font-weight:700;color:var(--soft);margin:10px 0;">OR</div><?php endif ?>
-    <a class="sec-btn sec-btn-outline" style="width:100%;" href="google-login.php?mode=reauth&amp;scope=<?= urlencode($sectionScope) ?>&amp;return_to=<?= urlencode('security.php?section=' . $section) ?>">
-      Re-authenticate with Linked Google Account (<?= sanitize($googleLink['provider_email']) ?>) →
-    </a>
+    <form method="post" class="sec-form">
+      <input type="hidden" name="csrf_token" value="<?= sanitize(get_csrf_token()) ?>">
+      <input type="hidden" name="sec_action" value="reauth_totp">
+      <input type="hidden" name="reauth_scope" value="<?= sanitize($sectionScope) ?>">
+      <input type="hidden" name="return_section" value="<?= sanitize($section) ?>">
+      <div>
+        <label for="modalReauthTotp">6-Digit Google Authenticator Code</label>
+        <input type="text" id="modalReauthTotp" name="reauth_totp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required style="letter-spacing:0.25em;text-align:center;font-weight:700;">
+      </div>
+      <button type="submit" class="sec-btn sec-btn-outline" style="width:100%;">Verify with Authenticator App →</button>
+    </form>
   <?php endif ?>
 </dialog>
 <?php endif ?>

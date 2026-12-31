@@ -76,13 +76,22 @@ $pageTitle = 'Create Account · ButterCrunch';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <main class="bc-wrap bc-section">
-  <div class="bc-auth-card" style="max-width:540px;">
-    <div class="bc-auth-head">
-      <span class="bc-eyebrow">JOIN BUTTERCRUNCH</span>
-      <h1>CREATE YOUR ACCOUNT</h1>
-      <p>Create your account directly with your email address and password.</p>
+  <div class="bc-auth-card bc-auth-split">
+    <div class="bc-auth-brand">
+      <div>
+        <span class="bc-eyebrow">JOIN BUTTERCRUNCH</span>
+        <h1>CREATE YOUR ACCOUNT</h1>
+        <p>Create your account directly with your email address and password.</p>
+      </div>
+      <ul class="bc-auth-perks">
+        <li><i class="fa-solid fa-bolt"></i><span>Instant checkout with saved addresses</span></li>
+        <li><i class="fa-solid fa-award"></i><span>Earn loyalty points on every delivered order</span></li>
+        <li><i class="fa-solid fa-shield-halved"></i><span>Protected with Argon2id password security</span></li>
+      </ul>
     </div>
     <div class="bc-auth-body">
+      <h2 class="h4 fw-bold mb-1">Create Account</h2>
+      <p class="small text-muted mb-3">Fill in your details below to get started.</p>
       <?php if ($error): ?><div class="alert alert-danger rounded-3 small" role="alert"><?= sanitize($error) ?></div><?php endif; ?>
 
       <form method="POST" action="register.php" id="bcRegisterForm" class="d-grid gap-3" novalidate>

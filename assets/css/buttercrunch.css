@@ -979,11 +979,28 @@ dialog.bc-modal::backdrop { background: rgba(24, 10, 14, 0.65); backdrop-filter:
 .bc-ticket-total { font-family: var(--bc-font-display); font-size: 32px; color: var(--bc-crimson); line-height: 1; }
 .bc-dark .bc-ticket-total { color: var(--bc-yellow); }
 
-.bc-auth-card { max-width: 490px; width: 100%; margin-inline: auto; border-radius: 24px; overflow: hidden; background: var(--bc-surface); border: 1px solid var(--bc-border); box-shadow: var(--bc-shadow-lg); }
+.bc-auth-card { max-width: 960px; width: 100%; margin-inline: auto; border-radius: 26px; overflow: hidden; background: var(--bc-surface); border: 1px solid var(--bc-border); box-shadow: var(--bc-shadow-lg); }
+.bc-auth-split { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); align-items: stretch; }
+.bc-auth-brand {
+  background: radial-gradient(circle at 85% 18%, rgba(255, 211, 41, 0.24), transparent 52%), linear-gradient(145deg, #8C0F25 0%, #4A0512 100%);
+  color: #FFFFFF; padding: clamp(26px, 4vw, 44px); display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+  border-right: 3px solid var(--bc-yellow);
+}
+.bc-auth-brand .bc-eyebrow { color: var(--bc-yellow); }
+.bc-auth-brand h1 { font-family: var(--bc-font-display); font-size: clamp(30px, 3.6vw, 46px); color: #FFFFFF; margin: 6px 0 10px; text-transform: uppercase; line-height: 0.96; }
+.bc-auth-brand p { color: rgba(255, 248, 238, 0.88); margin: 0; font-size: 14px; }
+.bc-auth-perks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.bc-auth-perks li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #FFF8EE; font-weight: 500; }
+.bc-auth-perks i { width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 211, 41, 0.18); color: var(--bc-yellow); display: inline-grid; place-items: center; flex: none; font-size: 12px; }
 .bc-auth-head { background: linear-gradient(135deg, #8C0F25 0%, #520614 100%); color: #FFFFFF; padding: 24px 22px 20px; text-align: center; border-bottom: 3px solid var(--bc-yellow); }
 .bc-auth-head .bc-eyebrow { color: var(--bc-yellow); }
 .bc-auth-head h1 { font-family: var(--bc-font-display); font-size: clamp(26px, 4vw, 34px); color: #FFFFFF; margin: 4px 0 6px; text-transform: uppercase; line-height: 0.98; }
 .bc-auth-head p { color: rgba(255,248,238,0.85); margin: 0; font-size: 13px; }
+@media (max-width: 860px) {
+  .bc-auth-split { grid-template-columns: minmax(0, 1fr); }
+  .bc-auth-brand { border-right: 0; border-bottom: 3px solid var(--bc-yellow); padding: 22px 20px; gap: 14px; }
+  .bc-auth-perks { display: none; }
+}
 .bc-auth-body { padding: clamp(18px, 4vw, 28px); }
 .bc-pw-wrap { position: relative; display: flex; align-items: center; }
 .bc-pw-wrap .form-control { padding-right: 46px; }
