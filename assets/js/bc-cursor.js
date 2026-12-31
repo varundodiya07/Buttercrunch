@@ -48,7 +48,7 @@
 
   function setHoverState(target) {
     if (!ring || !dot || !label) return;
-    ring.classList.remove('is-pointer', 'is-view', 'is-drag', 'is-play', 'is-hidden');
+    ring.classList.remove('is-pointer', 'is-view', 'is-play', 'is-hidden');
     dot.classList.remove('is-hidden');
     label.textContent = '';
 
@@ -64,12 +64,6 @@
     if (target.closest('video, .bc-oven-media, [data-video-trigger]')) {
       ring.classList.add('is-play');
       label.textContent = 'PLAY';
-      return;
-    }
-
-    if (target.closest('.bc-tray-wheel, [data-draggable]')) {
-      ring.classList.add('is-drag');
-      label.textContent = 'DRAG';
       return;
     }
 
@@ -110,7 +104,7 @@
     var angle = speed > 1.2 ? Math.atan2(vy, vx) * (180 / Math.PI) : 0;
 
     dot.style.transform = 'translate3d(' + targetX + 'px,' + targetY + 'px,0)';
-    if (speed > 1.2 && !ring.classList.contains('is-view') && !ring.classList.contains('is-drag') && !ring.classList.contains('is-play')) {
+    if (speed > 1.2 && !ring.classList.contains('is-view') && !ring.classList.contains('is-play')) {
       ring.style.transform = 'translate3d(' + ringX + 'px,' + ringY + 'px,0) rotate(' + angle.toFixed(1) + 'deg) scale(' + stretch.toFixed(3) + ',' + (1 / Math.sqrt(stretch)).toFixed(3) + ')';
     } else {
       ring.style.transform = 'translate3d(' + ringX + 'px,' + ringY + 'px,0)';

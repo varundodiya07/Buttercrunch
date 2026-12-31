@@ -202,31 +202,6 @@
     hero.querySelector('[data-tray-next]')?.addEventListener('click', () => goTo(current + 1));
     dots.forEach((d, k) => d.addEventListener('click', () => goTo(k)));
 
-    let dragging = false, startX = 0, startAngle = 0;
-    wheel.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button')) return;
-      dragging = true;
-      startX = e.clientX;
-      startAngle = angle;
-      wheel.classList.add('is-dragging');
-      wheel.setPointerCapture?.(e.pointerId);
-    });
-    wheel.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startX;
-      angle = startAngle + dx * 0.28;
-      wheel.style.transform = `rotate(${angle}deg)`;
-      positionSlots(angle);
-    });
-    const endDrag = () => {
-      if (!dragging) return;
-      dragging = false;
-      wheel.classList.remove('is-dragging');
-      goTo(Math.round(-angle / step));
-    };
-    wheel.addEventListener('pointerup', endDrag);
-    wheel.addEventListener('pointercancel', endDrag);
-
     viewBtn?.addEventListener('click', () => {
       wheel.classList.add('is-burst');
       clearTimeout(burstTimer);
