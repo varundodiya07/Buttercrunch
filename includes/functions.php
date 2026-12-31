@@ -43,14 +43,17 @@ function verify_csrf($token) {
 // -------------------------------------------------------------
 
 /**
- * Check if a regular user is logged in
+ * Check if a regular customer is logged in (never true inside admin context)
  */
 function is_logged_in() {
+    if (defined('BC_ADMIN_CONTEXT') && BC_ADMIN_CONTEXT) {
+        return false;
+    }
     return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
 }
 
 /**
- * Require user login guard
+ * Require customer login guard
  */
 function require_login() {
     if (!is_logged_in()) {
@@ -61,18 +64,28 @@ function require_login() {
 }
 
 /**
- * Check if an admin is logged in
+ * Check if an administrator is logged in with an active server-side admin session
  */
 function is_admin() {
-    return isset($_SESSION['admin_id']) && !empty($_SESSION['admin_id']);
+    global $pdo;
+    if (!defined('BC_ADMIN_CONTEXT') || !BC_ADMIN_CONTEXT) {
+        return false;
+    }
+    if (empty($_SESSION['bc_admin_auth']['admin_id']) || empty($_SESSION['admin_id'])) {
+        return false;
+    }
+    if (isset($pdo) && function_exists('bc_admin_validate_session')) {
+        return bc_admin_validate_session($pdo);
+    }
+    return true;
 }
 
 /**
- * Require admin login guard
+ * Require administrator login guard
  */
 function require_admin() {
     if (!is_admin()) {
-        $admin_login_url = defined('BASE_URL') ? BASE_URL . "admin/login.php" : "admin/login.php";
+        $admin_login_url = defined('BASE_URL') ? BASE_URL . "admin/login.php?session_expired=1" : "login.php?session_expired=1";
         header("Location: " . $admin_login_url);
         exit();
     }

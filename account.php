@@ -58,14 +58,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             case 'change_password':
                 $dest = 'account.php?tab=password';
-                $curr = $_POST['current_password'] ?? '';
-                $newp = $_POST['new_password'] ?? '';
-                $conf = $_POST['confirm_password'] ?? '';
+                $curr = (string)($_POST['current_password'] ?? '');
+                $newp = (string)($_POST['new_password'] ?? '');
+                $conf = (string)($_POST['confirm_password'] ?? '');
                 $hash = bcq('SELECT password FROM users WHERE id=?', [$uid])->fetchColumn();
-                bcCheck($hash && password_verify($curr, $hash), 'Current password is incorrect.');
-                bcCheck(strlen($newp) >= 6 && $newp === $conf, 'New passwords must match and be at least 6 characters.');
-                bcq('UPDATE users SET password=? WHERE id=?', [password_hash($newp, PASSWORD_DEFAULT), $uid]);
+                bcCheck($hash && password_verify($curr, (string)$hash), 'Current password is incorrect.');
+                $pwErr = bc_validate_password_policy($newp, 8);
+                bcCheck($pwErr === '', $pwErr);
+                bcCheck($newp === $conf, 'New passwords do not match.');
+                bcq('UPDATE users SET password=? WHERE id=?', [bc_password_hash($newp), $uid]);
                 bcq('UPDATE bc_people SET revision=revision+1 WHERE user_id=?', [$uid]);
+                bcq('DELETE FROM bc_customer_remember_tokens WHERE user_id=?', [$uid]);
+                bcq('DELETE FROM bc_user_sessions WHERE user_id=? AND session_id<>?', [$uid, session_id()]);
+                session_regenerate_id(true);
+                bc_record_session($uid);
                 $_SESSION['bc_rev'] = (int)bcq('SELECT revision FROM bc_people WHERE user_id=?', [$uid])->fetchColumn();
                 break;
 
@@ -166,6 +172,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 bcRecord($uid);
                 bcq('UPDATE bc_people SET archived=?, revision=revision+1 WHERE user_id=?', [bcnow(), $uid]);
                 bcq('UPDATE bc_user_preferences SET deactivated_at=NOW() WHERE user_id=?', [$uid]);
+                bcq('DELETE FROM bc_user_sessions WHERE user_id=?', [$uid]);
+                bc_customer_clear_remember_cookie($pdo, $uid);
                 session_destroy();
                 header('Location: login.php');
                 exit;
@@ -310,7 +318,7 @@ require_once __DIR__ . '/includes/header.php';
             <input type="hidden" name="csrf" value="<?= get_csrf_token() ?>">
             <input type="hidden" name="task" value="update_profile">
             <div class="col-md-6"><label class="form-label small fw-bold">Full Name</label><input name="name" class="form-control" required value="<?= sanitize($user['name']) ?>"></div>
-            <div class="col-md-6"><label class="form-label small fw-bold">Email</label><input class="form-control" value="<?= sanitize($user['email']) ?>" readonly></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Email <?= !empty($user['email_verified']) ? '<span class="badge bg-success ms-1">Verified</span>' : '<span class="badge bg-secondary ms-1">Unverified</span>' ?></label><input class="form-control" value="<?= sanitize($user['email']) ?>" readonly></div>
             <div class="col-md-6"><label class="form-label small fw-bold">Indian Mobile Number</label><input name="phone" class="form-control" value="<?= sanitize($user['phone'] ?? '') ?>" placeholder="9876543210"></div>
             <div class="col-md-6"><label class="form-label small fw-bold">Birthday (for Birthday Bonus Offers)</label><input type="date" name="birthday" class="form-control" value="<?= sanitize($prefs['birthday'] ?? '') ?>"></div>
             <div class="col-12"><label class="form-label small fw-bold">Update Profile Photo</label><input type="file" name="avatar" accept="image/*" class="form-control"></div>
@@ -324,9 +332,9 @@ require_once __DIR__ . '/includes/header.php';
           <form method="POST" class="row g-3" style="max-width:460px;">
             <input type="hidden" name="csrf" value="<?= get_csrf_token() ?>">
             <input type="hidden" name="task" value="change_password">
-            <div class="col-12"><label class="form-label small fw-bold">Current Password</label><input type="password" name="current_password" class="form-control" required></div>
-            <div class="col-12"><label class="form-label small fw-bold">New Password (min 6 chars)</label><input type="password" name="new_password" class="form-control" minlength="6" required></div>
-            <div class="col-12"><label class="form-label small fw-bold">Confirm New Password</label><input type="password" name="confirm_password" class="form-control" minlength="6" required></div>
+            <div class="col-12"><label class="form-label small fw-bold">Current Password</label><input type="password" name="current_password" class="form-control" autocomplete="current-password" required></div>
+            <div class="col-12"><label class="form-label small fw-bold">New Password (min 8 chars, letters + number/symbol)</label><input type="password" name="new_password" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" required></div>
+            <div class="col-12"><label class="form-label small fw-bold">Confirm New Password</label><input type="password" name="confirm_password" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" required></div>
             <div class="col-12"><button type="submit" class="bc-btn bc-btn-primary">Update Password</button></div>
           </form>
         </div>

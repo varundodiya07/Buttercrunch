@@ -985,6 +985,24 @@ dialog.bc-modal::backdrop { background: rgba(24, 10, 14, 0.65); backdrop-filter:
 .bc-auth-head h1 { font-family: var(--bc-font-display); font-size: clamp(26px, 4vw, 34px); color: #FFFFFF; margin: 4px 0 6px; text-transform: uppercase; line-height: 0.98; }
 .bc-auth-head p { color: rgba(255,248,238,0.85); margin: 0; font-size: 13px; }
 .bc-auth-body { padding: clamp(18px, 4vw, 28px); }
+.bc-pw-wrap { position: relative; display: flex; align-items: center; }
+.bc-pw-wrap .form-control { padding-right: 46px; }
+.bc-pw-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--bc-muted);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 14px;
+}
+.bc-pw-toggle:hover { color: var(--bc-crimson); background: var(--bc-surface-alt); }
+.bc-strength-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
+.bc-strength-seg { height: 5px; border-radius: 999px; background: var(--bc-border); transition: background-color 0.22s ease; }
+.bc-strength-track[data-score="1"] .bc-strength-seg:nth-child(1) { background: #dc2626; }
+.bc-strength-track[data-score="2"] .bc-strength-seg:nth-child(-n+2) { background: #ea580c; }
+.bc-strength-track[data-score="3"] .bc-strength-seg:nth-child(-n+3) { background: #eab308; }
+.bc-strength-track[data-score="4"] .bc-strength-seg { background: #16a34a; }
+.bc-strength-hint { font-size: 11.5px; margin-top: 5px; color: var(--bc-muted); font-weight: 600; }
+.bc-field-msg { font-size: 11.5px; margin-top: 4px; color: #b91c1c; min-height: 16px; font-weight: 600; }
+.bc-btn.is-loading { opacity: 0.85; pointer-events: none; }
 
 .bc-order-card { border-radius: 22px; overflow: hidden; background: var(--bc-surface); border: 1px solid var(--bc-border); box-shadow: var(--bc-shadow-sm); margin-bottom: 20px; max-width: 100%; }
 .bc-order-head { background: linear-gradient(135deg, #8C0F25 0%, #5E0718 100%); color: #FFFFFF; padding: 15px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }

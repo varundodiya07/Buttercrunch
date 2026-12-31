@@ -3,7 +3,7 @@
  * ButterCrunch Backward-Compatible Automatic Database Migration Engine
  */
 if (!defined('BC_MIGRATED_VERSION')) {
-    define('BC_MIGRATED_VERSION', 6);
+    define('BC_MIGRATED_VERSION', 8);
 }
 
 function bc_col_exists(PDO $pdo, string $table, string $column): bool {
@@ -254,8 +254,136 @@ function bc_run_migrations(PDO $pdo): void {
             if (!$sql) throw new RuntimeException('Missing payment migration');
             $pdo->exec($sql);
         }
+        if ($current < 8) {
+            $v8Statements = [
+                "CREATE TABLE IF NOT EXISTS `bc_customer_remember_tokens` (
+                    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    `user_id` INT NOT NULL,
+                    `selector` CHAR(24) NOT NULL,
+                    `validator_hash` CHAR(64) NOT NULL,
+                    `user_agent` VARCHAR(255) DEFAULT NULL,
+                    `expires_at` DATETIME NOT NULL,
+                    `last_used_at` DATETIME DEFAULT NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY `uq_crt_selector` (`selector`),
+                    INDEX `ix_crt_user` (`user_id`, `expires_at`),
+                    CONSTRAINT `fk_crt_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+                "CREATE TABLE IF NOT EXISTS `bc_admin_identities` (
+                    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    `admin_id` INT NOT NULL,
+                    `provider` VARCHAR(30) NOT NULL DEFAULT 'google',
+                    `provider_subject` VARCHAR(128) NOT NULL,
+                    `provider_email` VARCHAR(160) DEFAULT NULL,
+                    `email_verified` TINYINT(1) NOT NULL DEFAULT 0,
+                    `connected_at` DATETIME NOT NULL,
+                    `last_login_at` DATETIME DEFAULT NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY `uq_admin_provider_subject` (`provider`, `provider_subject`),
+                    UNIQUE KEY `uq_admin_one_provider` (`admin_id`, `provider`),
+                    CONSTRAINT `fk_ai_admin` FOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+                "CREATE TABLE IF NOT EXISTS `bc_admin_sessions` (
+                    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    `admin_id` INT NOT NULL,
+                    `session_token_hash` CHAR(64) NOT NULL,
+                    `auth_method` VARCHAR(32) NOT NULL DEFAULT 'password',
+                    `device_id` BIGINT DEFAULT NULL,
+                    `device_type` VARCHAR(30) NOT NULL DEFAULT 'Desktop',
+                    `browser` VARCHAR(60) NOT NULL DEFAULT 'Unknown',
+                    `os` VARCHAR(60) NOT NULL DEFAULT 'Unknown',
+                    `ip_masked` VARCHAR(64) DEFAULT NULL,
+                    `location_label` VARCHAR(120) DEFAULT NULL,
+                    `user_agent` VARCHAR(255) DEFAULT NULL,
+                    `logged_in_at` DATETIME NOT NULL,
+                    `last_activity` DATETIME NOT NULL,
+                    `revoked_at` DATETIME DEFAULT NULL,
+                    `revoked_reason` VARCHAR(120) DEFAULT NULL,
+                    UNIQUE KEY `uq_as_token` (`session_token_hash`),
+                    INDEX `ix_as_admin` (`admin_id`, `revoked_at`, `last_activity`),
+                    CONSTRAINT `fk_as_admin` FOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+                "CREATE TABLE IF NOT EXISTS `bc_admin_trusted_devices` (
+                    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    `admin_id` INT NOT NULL,
+                    `device_token_hash` CHAR(64) NOT NULL,
+                    `nickname` VARCHAR(80) NOT NULL,
+                    `device_type` VARCHAR(30) NOT NULL DEFAULT 'Desktop',
+                    `browser` VARCHAR(60) NOT NULL DEFAULT 'Unknown',
+                    `os` VARCHAR(60) NOT NULL DEFAULT 'Unknown',
+                    `ip_masked` VARCHAR(64) DEFAULT NULL,
+                    `first_seen_at` DATETIME NOT NULL,
+                    `last_seen_at` DATETIME NOT NULL,
+                    `revoked_at` DATETIME DEFAULT NULL,
+                    UNIQUE KEY `uq_td_token` (`device_token_hash`),
+                    INDEX `ix_td_admin` (`admin_id`, `revoked_at`),
+                    CONSTRAINT `fk_td_admin` FOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+                "CREATE TABLE IF NOT EXISTS `bc_admin_security_events` (
+                    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    `admin_id` INT DEFAULT NULL,
+                    `event_type` VARCHAR(50) NOT NULL,
+                    `auth_method` VARCHAR(32) DEFAULT NULL,
+                    `status` ENUM('success','failure','info') NOT NULL DEFAULT 'info',
+                    `ip_masked` VARCHAR(64) DEFAULT NULL,
+                    `device_label` VARCHAR(120) DEFAULT NULL,
+                    `details` VARCHAR(500) NOT NULL DEFAULT '',
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX `ix_ase_admin_time` (`admin_id`, `created_at`),
+                    INDEX `ix_ase_type_status` (`event_type`, `status`, `created_at`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+                "CREATE TABLE IF NOT EXISTS `bc_admin_email_changes` (
+                    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    `admin_id` INT NOT NULL,
+                    `old_email` VARCHAR(160) NOT NULL,
+                    `new_email` VARCHAR(160) NOT NULL,
+                    `token_hash` CHAR(64) NOT NULL,
+                    `expires_at` DATETIME NOT NULL,
+                    `verified_at` DATETIME DEFAULT NULL,
+                    `cancelled_at` DATETIME DEFAULT NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY `uq_aec_token` (`token_hash`),
+                    INDEX `ix_aec_admin` (`admin_id`, `verified_at`, `expires_at`),
+                    CONSTRAINT `fk_aec_admin` FOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+                "CREATE TABLE IF NOT EXISTS `bc_admin_password_resets` (
+                    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    `admin_id` INT NOT NULL,
+                    `token_hash` CHAR(64) NOT NULL,
+                    `expires_at` DATETIME NOT NULL,
+                    `used_at` DATETIME DEFAULT NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY `uq_apr_token` (`token_hash`),
+                    CONSTRAINT `fk_apr_admin` FOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+            ];
+            foreach ($v8Statements as $stmt) {
+                $pdo->exec($stmt);
+            }
+            bc_add_col($pdo, 'users', 'terms_accepted_at', "DATETIME DEFAULT NULL");
+            bc_add_col($pdo, 'users', 'privacy_accepted_at', "DATETIME DEFAULT NULL");
+            bc_add_col($pdo, 'users', 'email_verified', "TINYINT(1) NOT NULL DEFAULT 0");
+            bc_add_col($pdo, 'users', 'email_verified_at', "DATETIME DEFAULT NULL");
+
+            bc_add_col($pdo, 'admins', 'display_name', "VARCHAR(100) DEFAULT NULL");
+            bc_add_col($pdo, 'admins', 'phone', "VARCHAR(25) DEFAULT NULL");
+            bc_add_col($pdo, 'admins', 'job_title', "VARCHAR(100) DEFAULT NULL");
+            bc_add_col($pdo, 'admins', 'timezone', "VARCHAR(64) NOT NULL DEFAULT 'Asia/Kolkata'");
+            bc_add_col($pdo, 'admins', 'email_verified', "TINYINT(1) NOT NULL DEFAULT 0");
+            bc_add_col($pdo, 'admins', 'email_verified_at', "DATETIME DEFAULT NULL");
+            bc_add_col($pdo, 'admins', 'password_changed_at', "DATETIME DEFAULT NULL");
+            bc_add_col($pdo, 'admins', 'recovery_email', "VARCHAR(150) DEFAULT NULL");
+            bc_add_col($pdo, 'admins', 'notify_new_device', "TINYINT(1) NOT NULL DEFAULT 1");
+            bc_add_col($pdo, 'admins', 'notify_failed_logins', "TINYINT(1) NOT NULL DEFAULT 1");
+            bc_add_col($pdo, 'admins', 'notify_security_changes', "TINYINT(1) NOT NULL DEFAULT 1");
+            bc_add_col($pdo, 'admins', 'session_timeout_minutes', "INT NOT NULL DEFAULT 480");
+            bc_add_col($pdo, 'admins', 'status', "VARCHAR(20) NOT NULL DEFAULT 'active'");
+        }
         if(!bc_col_exists($pdo,'product_variants','stock') || !bc_col_exists($pdo,'order_items','variant_id')) throw new RuntimeException('Incomplete schema');
-        $pdo->prepare("INSERT INTO bc_versions (version) VALUES (?)")->execute([BC_MIGRATED_VERSION]);
+        $pdo->prepare("INSERT IGNORE INTO bc_versions (version) VALUES (?)")->execute([BC_MIGRATED_VERSION]);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['bc_schema_ok'] = BC_MIGRATED_VERSION;
+        }
     } catch (Throwable $e) {
         error_log("ButterCrunch migration failed: ".$e->getMessage()); http_response_code(503); exit("Store maintenance in progress.");
     }

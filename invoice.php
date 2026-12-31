@@ -2,10 +2,7 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/pdf_invoice.php';
 
-if (!is_logged_in() && !is_admin()) {
-    header("Location: login.php");
-    exit;
-}
+require_login();
 
 $ordNum = trim((string)($_GET['ord'] ?? ''));
 $ordId = (int)($_GET['id'] ?? 0);
@@ -24,7 +21,7 @@ if (!$order) {
 }
 
 // Customer-level authorization check
-if (!is_admin() && (int)$order['user_id'] !== (int)$_SESSION['user_id']) {
+if ((int)$order['user_id'] !== (int)$_SESSION['user_id']) {
     http_response_code(403);
     exit('Access denied.');
 }

@@ -45,6 +45,27 @@ if(!$bcShowFinance && in_array($bcKey,['upi','payments'],true)){ $bcI++; continu
 <a class="bc-route" href="<?=$bcGroup==='Workspace'?$bcKey.'.php':'operations.php?view='.$bcKey?>" <?=$bcKey===$bcActive?'aria-current="page"':''?>>
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="<?=$bcIcons[$bcI++]??$bcIcons[0]?>"/></svg><?=$bcTitle?></a>
 <?php endforeach;endforeach;?>
+<div class="bc-label">Security Center</div>
+<?php
+$bcSecLinks = [
+    'overview' => 'Security Overview',
+    'account'  => 'Account Information',
+    'email'    => 'Email Management',
+    'password' => 'Password Management',
+    'google'   => 'Google Authentication',
+    'sessions' => 'Active Sessions',
+    'devices'  => 'Trusted Devices',
+    'logins'   => 'Login History',
+    'activity' => 'Security Activity',
+    'recovery' => 'Recovery Settings',
+];
+$bcSecCurrent = $bcActive === 'security' ? (string)($_GET['section'] ?? 'overview') : '';
+?>
+<a class="bc-route" href="security.php?section=overview" <?= $bcActive === 'security' && $bcSecCurrent === 'overview' ? 'aria-current="page"' : '' ?>>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 9.5-8 10-4.5-.5-8-5-8-10V6l8-4zm-2 10l2 2 4-4"/></svg>Security Overview</a>
+<?php foreach (array_slice($bcSecLinks, 1, null, true) as $bcSecKey => $bcSecLabel): ?>
+<a class="bc-route bc-shortcut" href="security.php?section=<?= $bcSecKey ?>" <?= $bcActive === 'security' && $bcSecCurrent === $bcSecKey ? 'aria-current="page"' : '' ?>><?= sanitize($bcSecLabel) ?></a>
+<?php endforeach ?>
 <div class="bc-label">Customer care</div>
 <?php foreach (['storefront.php#tracking'=>'Order tracking','storefront.php#returns'=>'Return requests','storefront.php#moderation'=>'Reviews & Q&A','connections.php?section=contact'=>'Messages','connections.php?section=pins'=>'Delivery PINs','connections.php?section=feedback'=>'Feedback','connections.php?section=newsletter'=>'Newsletter','connections.php?section=search'=>'Search trends'] as $bcUrl=>$bcText):?>
 <a class="bc-route bc-shortcut" href="<?=$bcUrl?>"><?=sanitize($bcText)?></a>
@@ -57,7 +78,7 @@ if(!$bcShowFinance && in_array($bcKey,['upi','payments'],true)){ $bcI++; continu
 <button type="button" id="bcFind"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg> Search <span>the store</span><kbd>Ctrl K</kbd></button>
 <a href="../index.php" target="_blank" rel="noopener">View store ↗</a>
 <details><summary aria-label="Account menu"><b>BC</b><span><?=sanitize($_SESSION['admin_name']??'Admin')?> ▾</span></summary>
-<div><button type="button" id="bcTheme">Dark mode</button><a href="users.php?log=1">Customer activity</a><a href="users.php?status=archived">Recycle bin</a><a href="logout.php">Sign out</a></div></details>
+<div><button type="button" id="bcTheme">Dark mode</button><a href="security.php?section=overview">Security Center</a><a href="users.php?log=1">Customer activity</a><a href="users.php?status=archived">Recycle bin</a><a href="logout.php">Sign out</a></div></details>
 </div>
 <dialog id="bcPalette" aria-label="Search store"><div><input id="bcQuery" type="search" placeholder="Find a page, product, order or customer" aria-label="Search"><button type="button" aria-label="Close search">×</button></div><div id="bcMatches"></div></dialog>
 <script src="shell.js?v=5" defer></script>

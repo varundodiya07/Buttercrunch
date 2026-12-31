@@ -2,49 +2,35 @@
 require_once __DIR__ . '/config/config.php';
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
+$redirectTarget = bc_safe_redirect_path($_GET['redirect'] ?? ($_POST['redirect'] ?? ''), '');
+
 if (is_logged_in()) {
-    header("Location: " . (!empty($_SESSION['cart']) ? "checkout.php" : "account.php"));
+    $dest = $redirectTarget !== '' ? $redirectTarget : (!empty($_SESSION['cart']) ? 'checkout.php' : 'account.php');
+    header('Location: ' . $dest);
     exit();
 }
 
 $error = '';
 $success = '';
-if (isset($_GET['registered'])) $success = "Account created successfully! Please sign in.";
-elseif (isset($_GET['logged_out'])) $success = "You have been signed out safely.";
-elseif (isset($_GET['reset'])) $success = "Password updated! Sign in with your new password.";
+if (isset($_GET['registered'])) $success = 'Account created successfully! Sign in with your email and password.';
+elseif (isset($_GET['logged_out'])) $success = 'You have been signed out safely.';
+elseif (isset($_GET['reset'])) $success = 'Password updated! Sign in with your new password.';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = strtolower(trim((string)($_POST['email'] ?? '')));
-    $password = $_POST['password'] ?? '';
-    $ipKey = hash('sha256', $email . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
-
-    if ($email === '' || $password === '') {
-        $error = "Please enter both your email address and password.";
+    if (!verify_csrf($_POST['csrf_token'] ?? '')) {
+        $error = 'Security token expired. Please refresh the page and try again.';
     } else {
-        // Rate limit: max 5 failed attempts in last 15 minutes
-        $fails = (int)bcq("SELECT COUNT(*) FROM bc_login_events WHERE actor='customer' AND identity_key=? AND success=0 AND created_at >= CURRENT_TIMESTAMP - INTERVAL '15' MINUTE", [$ipKey])->fetchColumn();
-        if ($fails >= 5) {
-            $error = "Too many failed sign-in attempts. Please wait 15 minutes or reset your password.";
-        } else {
-            $user = bcq("SELECT * FROM users WHERE LOWER(email)=? LIMIT 1", [$email])->fetch(PDO::FETCH_ASSOC);
-            if ($user && password_verify($password, $user['password']) && bcLogin((int)$user['id'])) {
-                session_regenerate_id(true);
-                bcq("INSERT INTO bc_login_events (actor, identity_key, user_id, success) VALUES ('customer', ?, ?, 1)", [$ipKey, (int)$user['id']]);
-                $_SESSION['user_id'] = (int)$user['id'];
-                $_SESSION['user_name'] = $user['name'];
-                $_SESSION['user_email'] = $user['email'];
-                bc_cart_merge_on_login((int)$user['id']);
-                $_SESSION['bc_cart_synced'] = true;
-                bc_record_session((int)$user['id']);
-                header("Location: " . (!empty($_SESSION['cart']) ? "checkout.php" : "account.php"));
-                exit();
-            } else {
-                bcq("INSERT INTO bc_login_events (actor, identity_key, user_id, success) VALUES ('customer', ?, ?, 0)", [$ipKey, $user ? (int)$user['id'] : null]);
-                $error = $user && !bcAllowed(bcq('SELECT * FROM bc_people WHERE user_id=?', [(int)$user['id']])->fetch(PDO::FETCH_ASSOC))
-                    ? "This account is currently suspended or deactivated. Contact bakery support."
-                    : "Invalid email address or password.";
-            }
+        $email = (string)($_POST['email'] ?? '');
+        $password = (string)($_POST['password'] ?? '');
+        $rememberMe = !empty($_POST['remember_me']);
+
+        $result = bc_customer_attempt_login($pdo, $email, $password, $rememberMe);
+        if (!empty($result['ok'])) {
+            $dest = $redirectTarget !== '' ? $redirectTarget : (!empty($_SESSION['cart']) ? 'checkout.php' : 'account.php');
+            header('Location: ' . $dest);
+            exit();
         }
+        $error = (string)($result['error'] ?? 'Unable to sign in.');
     }
 }
 
@@ -54,34 +40,102 @@ require_once __DIR__ . '/includes/header.php';
 <main class="bc-wrap bc-section">
   <div class="bc-auth-card">
     <div class="bc-auth-head">
-      <span class="bc-eyebrow">WELCOME BACK</span>
+      <span class="bc-eyebrow">CUSTOMER SIGN IN</span>
       <h1>SIGN IN TO BUTTERCRUNCH</h1>
-      <p>Track fresh batches, manage saved addresses, and redeem bakery offers.</p>
+      <p>Sign in with your email address and password to manage orders &amp; addresses.</p>
     </div>
     <div class="bc-auth-body">
-      <?php if ($error): ?><div class="alert alert-danger rounded-3 small"><?= sanitize($error) ?></div><?php endif; ?>
-      <?php if ($success): ?><div class="alert alert-success rounded-3 small"><?= sanitize($success) ?></div><?php endif; ?>
+      <?php if ($error): ?><div class="alert alert-danger rounded-3 small" role="alert"><?= sanitize($error) ?></div><?php endif; ?>
+      <?php if ($success): ?><div class="alert alert-success rounded-3 small" role="status"><?= sanitize($success) ?></div><?php endif; ?>
 
-      <form method="POST" action="login.php" class="d-grid gap-3">
+      <form method="POST" action="login.php" id="bcCustomerLoginForm" class="d-grid gap-3" novalidate>
         <input type="hidden" name="csrf_token" value="<?= get_csrf_token() ?>">
+        <?php if ($redirectTarget !== ''): ?>
+          <input type="hidden" name="redirect" value="<?= sanitize($redirectTarget) ?>">
+        <?php endif; ?>
+
         <div>
-          <label class="form-label small fw-bold">Email Address</label>
-          <input type="email" name="email" class="form-control" required value="<?= sanitize($_POST['email'] ?? '') ?>" placeholder="you@example.com">
+          <label class="form-label small fw-bold" for="loginEmail">Email Address</label>
+          <input type="email" name="email" id="loginEmail" class="form-control" autocomplete="email" required value="<?= sanitize($_POST['email'] ?? '') ?>" placeholder="you@example.com">
+          <div class="bc-field-msg" id="loginEmailMsg"></div>
         </div>
+
         <div>
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="form-label small fw-bold m-0">Password</label>
+            <label class="form-label small fw-bold m-0" for="loginPassword">Password</label>
             <a href="forgot-password.php" class="small fw-semibold" style="color:var(--bc-crimson);">Forgot password?</a>
           </div>
-          <input type="password" name="password" class="form-control" required placeholder="••••••••">
+          <div class="bc-pw-wrap">
+            <input type="password" name="password" id="loginPassword" class="form-control" autocomplete="current-password" required placeholder="Enter your password">
+            <button type="button" class="bc-pw-toggle" data-pw-toggle="loginPassword" aria-label="Show password"><i class="fa-regular fa-eye"></i></button>
+          </div>
+          <div class="bc-field-msg" id="loginPassMsg"></div>
         </div>
-        <button type="submit" class="bc-btn bc-btn-gold w-100">Sign In →</button>
+
+        <label class="d-flex align-items-center gap-2 small mb-0" style="cursor:pointer;">
+          <input type="checkbox" name="remember_me" value="1" class="form-check-input m-0" <?= !empty($_POST['remember_me']) ? 'checked' : '' ?>>
+          <span>Remember me securely on this device for 30 days</span>
+        </label>
+
+        <button type="submit" id="loginSubmitBtn" class="bc-btn bc-btn-gold w-100">
+          <span class="bc-btn-label">Sign In →</span>
+        </button>
       </form>
 
-      <div class="text-center mt-4 pt-3 border-top small">
-        New to ButterCrunch? <a href="register.php" class="fw-bold" style="color:var(--bc-crimson);">Create an Account</a>
+      <div class="text-center mt-4 pt-3 border-top small d-flex flex-column gap-2">
+        <div>New to ButterCrunch? <a href="register.php" class="fw-bold" style="color:var(--bc-crimson);">Create an Account</a></div>
+        <div><a href="index.php" class="text-muted fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i>Back to Store</a></div>
       </div>
     </div>
   </div>
 </main>
+<script>
+(() => {
+  document.querySelectorAll('[data-pw-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById(btn.dataset.pwToggle);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.innerHTML = show ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+    });
+  });
+
+  const form = document.getElementById('bcCustomerLoginForm');
+  const email = document.getElementById('loginEmail');
+  const pass = document.getElementById('loginPassword');
+  const emailMsg = document.getElementById('loginEmailMsg');
+  const passMsg = document.getElementById('loginPassMsg');
+  const btn = document.getElementById('loginSubmitBtn');
+
+  function validateEmail() {
+    const v = email.value.trim();
+    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    emailMsg.textContent = v === '' ? 'Email address is required.' : (!ok ? 'Enter a valid email address.' : '');
+    return ok;
+  }
+  function validatePass() {
+    const ok = pass.value.length > 0;
+    passMsg.textContent = ok ? '' : 'Password is required.';
+    return ok;
+  }
+
+  email.addEventListener('blur', validateEmail);
+  email.addEventListener('input', () => { if (emailMsg.textContent) validateEmail(); });
+  pass.addEventListener('input', () => { if (passMsg.textContent) validatePass(); });
+
+  form.addEventListener('submit', (e) => {
+    const okEmail = validateEmail();
+    const okPass = validatePass();
+    if (!okEmail || !okPass) {
+      e.preventDefault();
+      return;
+    }
+    btn.classList.add('is-loading');
+    btn.disabled = true;
+    btn.querySelector('.bc-btn-label').innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Signing In...';
+  });
+})();
+</script>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
