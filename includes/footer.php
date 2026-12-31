@@ -2,35 +2,47 @@
 $activePage = basename($_SERVER['SCRIPT_NAME'], '.php');
 $footerWish = isset($wishCount) ? $wishCount : 0;
 $footerCart = isset($cart_details) ? (int)$cart_details['total_count'] : (int)(get_cart_summary()['count'] ?? 0);
+$tickerAnnouncement = trim((string)bc_setting('announcement_text', ''));
+$freeMin = bc_setting('free_delivery_threshold', 499);
+$tickerItems = [
+    'FRESH BATCHES BAKED DAILY',
+    'FREE DELIVERY FROM ₹' . $freeMin,
+    'EGGLESS & GIFT BOX OPTIONS AVAILABLE',
+    'ORDER BEFORE 4 PM FOR SAME-DAY DISPATCH',
+    'AROMA-SEALED ARTISAN TINS ACROSS INDIA'
+];
+if ($tickerAnnouncement !== '' && !str_starts_with($tickerAnnouncement, 'Free fresh delivery across India')) {
+    array_unshift($tickerItems, strtoupper($tickerAnnouncement));
+}
 ?>
-<!-- Premium Footer -->
+<!-- Premium Crimson & Espresso Footer -->
 <footer class="bc-footer">
   <div class="bc-wrap">
     <div class="bc-footer-grid">
       <div>
         <a href="index.php" class="bc-logo text-white mb-3">
           <span class="bc-logo-mark" aria-hidden="true"></span>
-          <span>ButterCrunch</span>
+          <span class="bc-logo-text">BUTTERCRUNCH</span>
         </a>
-        <p class="small" style="color:#DFCBB5;max-width:340px;">
-          Small-batch artisan butter biscuits and luxury cookies handcrafted with real dairy creamery butter, slow-roasted nuts, and pure Belgian cocoa.
+        <p class="small" style="color:#F3DFCE;max-width:340px;">
+          Small-batch artisan butter biscuits and loaded cookies handcrafted with real creamery butter, slow-roasted nuts, and pure Belgian couverture chocolate.
         </p>
-        <div class="small mt-2" style="color:#F4B942;">
+        <div class="small mt-2" style="color:var(--bc-yellow);">
           <i class="fas fa-location-dot me-1"></i> <?= sanitize(bc_setting('bakery_address', 'Surat, Gujarat 394190')) ?>
         </div>
-        <div class="small mt-1" style="color:#DFCBB5;">
+        <div class="small mt-1" style="color:#F3DFCE;">
           <i class="fas fa-phone me-1"></i> <?= sanitize(bc_setting('bakery_phone', '+91 9725358466')) ?> ·
           <i class="fas fa-envelope ms-1 me-1"></i> <?= sanitize(bc_setting('bakery_email', 'support@buttercrunch.com')) ?>
         </div>
       </div>
 
       <div>
-        <h4>Shop</h4>
+        <h4>Cookies &amp; Boxes</h4>
         <a href="products.php">All Cookies &amp; Biscuits</a>
+        <a href="index.php#build-box">Build Your Cookie Box</a>
         <a href="products.php?best_seller=1">Bestsellers</a>
         <a href="products.php?featured=1">Chef's Collection</a>
         <a href="products.php?sale=1">Limited Time Offers</a>
-        <a href="account.php?tab=offers">Active Coupons</a>
       </div>
 
       <div>
@@ -39,19 +51,29 @@ $footerCart = isset($cart_details) ? (int)$cart_details['total_count'] : (int)(g
         <a href="<?= is_logged_in() ? 'orders.php' : 'login.php' ?>">Track Order</a>
         <a href="<?= is_logged_in() ? 'account.php?tab=support' : 'contact.php' ?>">Support Centre</a>
         <a href="about-us.php">Our Bakery Story</a>
-        <a href="contact.php">Bulk &amp; Corporate Orders</a>
+        <a href="contact.php">Bulk &amp; Gift Orders</a>
       </div>
 
       <div>
         <h4>Baked Fresh Promise</h4>
-        <p class="small mb-2" style="color:#DFCBB5;">Aroma-sealed tin &amp; pouch packaging dispatched from our Surat bakery.</p>
+        <p class="small mb-2" style="color:#F3DFCE;">Aroma-sealed tins &amp; gift boxes dispatched fresh from our Surat bakery.</p>
         <?php $fssai = trim((string)bc_setting('bakery_fssai', '')); if ($fssai !== ''): ?>
-          <p class="small mb-2" style="color:#F4B942;">FSSAI Lic: <?= sanitize($fssai) ?></p>
+          <p class="small mb-2" style="color:var(--bc-yellow);">FSSAI Lic: <?= sanitize($fssai) ?></p>
         <?php endif; ?>
-        <div class="d-flex flex-wrap gap-2 mt-3">
+        <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
           <a href="https://wa.me/<?= preg_replace('/\D+/', '', bc_setting('bakery_whatsapp', '919725358466')) ?>" target="_blank" rel="noopener" class="bc-btn bc-btn-gold bc-btn-sm">
             <i class="fab fa-whatsapp"></i> WhatsApp Bakery
           </a>
+          <form method="get" class="m-0 d-inline-flex align-items-center" aria-label="Language selector">
+            <?php foreach ($_GET as $gk => $gv): if ($gk === 'lang' || is_array($gv)) continue; ?>
+              <input type="hidden" name="<?= sanitize($gk) ?>" value="<?= sanitize($gv) ?>">
+            <?php endforeach; ?>
+            <select name="lang" class="bc-lang-select" onchange="this.form.submit()" aria-label="Choose language">
+              <option value="en" <?= ($activeLang ?? 'en') === 'en' ? 'selected' : '' ?>>EN</option>
+              <option value="hi" <?= ($activeLang ?? 'en') === 'hi' ? 'selected' : '' ?>>हिन्दी</option>
+              <option value="gu" <?= ($activeLang ?? 'en') === 'gu' ? 'selected' : '' ?>>ગુજરાતી</option>
+            </select>
+          </form>
         </div>
       </div>
     </div>
@@ -63,21 +85,34 @@ $footerCart = isset($cart_details) ? (int)$cart_details['total_count'] : (int)(g
   </div>
 </footer>
 
+<!-- Global Bottom Crimson/Yellow Ticker -->
+<div class="bc-bottom-ticker" aria-label="Store announcements">
+  <div class="bc-ticker-track">
+    <?php for ($rep = 0; $rep < 2; $rep++): ?>
+      <div class="bc-ticker-group" <?= $rep === 1 ? 'aria-hidden="true"' : '' ?>>
+        <?php foreach ($tickerItems as $ti): ?>
+          <span><?= sanitize($ti) ?></span><i class="bc-ticker-star">✦</i>
+        <?php endforeach; ?>
+      </div>
+    <?php endfor; ?>
+  </div>
+</div>
+
 <!-- Mobile App Bottom Navigation -->
 <nav class="bc-mobile-dock" aria-label="Mobile quick navigation">
   <a href="index.php" class="bc-dock-link <?= $activePage === 'index' ? 'is-active' : '' ?>">
     <i class="fas fa-house"></i><span><?= sanitize(__t('Home')) ?></span>
   </a>
   <a href="products.php" class="bc-dock-link <?= $activePage === 'products' ? 'is-active' : '' ?>">
-    <i class="fas fa-grip"></i><span><?= sanitize(__t('Categories')) ?></span>
+    <i class="fas fa-cookie-bite"></i><span><?= sanitize(__t('Cookies')) ?></span>
   </a>
-  <a href="<?= is_logged_in() ? 'account.php?tab=wishlist' : 'login.php' ?>" class="bc-dock-link">
-    <i class="far fa-heart"></i><span><?= sanitize(__t('Wishlist')) ?></span>
+  <a href="index.php#build-box" class="bc-dock-link">
+    <i class="fas fa-box-open"></i><span>Box</span>
   </a>
-  <a href="cart.php" class="bc-dock-link <?= $activePage === 'cart' ? 'is-active' : '' ?>">
+  <button type="button" onclick="bcOpenMiniCart()" class="bc-dock-link border-0 bg-transparent <?= $activePage === 'cart' ? 'is-active' : '' ?>">
     <i class="fas fa-bag-shopping"></i>
-    <span><?= sanitize(__t('Cart')) ?> (<span class="cart-count-badge"><?= $footerCart ?></span>)</span>
-  </a>
+    <span><?= sanitize(__t('Bag')) ?> (<span class="cart-count-badge"><?= $footerCart ?></span>)</span>
+  </button>
   <a href="<?= is_logged_in() ? 'account.php' : 'login.php' ?>" class="bc-dock-link <?= in_array($activePage, ['account', 'profile', 'orders'], true) ? 'is-active' : '' ?>">
     <i class="far fa-user"></i><span><?= sanitize(__t('Account')) ?></span>
   </a>
@@ -95,6 +130,8 @@ $footerCart = isset($cart_details) ? (int)$cart_details['total_count'] : (int)(g
   <div class="bc-drawer-body d-flex flex-column gap-2">
     <a href="index.php" class="bc-pop-link"><i class="fas fa-house"></i> Home</a>
     <a href="products.php" class="bc-pop-link"><i class="fas fa-cookie-bite"></i> Shop All Cookies</a>
+    <a href="index.php#build-box" class="bc-pop-link"><i class="fas fa-box-open"></i> Build Your Box</a>
+    <a href="index.php#cookie-book" class="bc-pop-link"><i class="fas fa-book-open"></i> The Cookie Book</a>
     <a href="products.php?best_seller=1" class="bc-pop-link"><i class="fas fa-fire"></i> Bestsellers</a>
     <a href="account.php?tab=offers" class="bc-pop-link"><i class="fas fa-ticket"></i> Coupons &amp; Offers</a>
     <a href="about-us.php" class="bc-pop-link"><i class="fas fa-bread-slice"></i> Our Bakery Story</a>
@@ -107,10 +144,13 @@ $footerCart = isset($cart_details) ? (int)$cart_details['total_count'] : (int)(g
   </div>
 </aside>
 
-<!-- Slide-Out Mini Cart Drawer -->
+<!-- Slide-Out Receipt Mini Cart Drawer -->
 <aside id="bcMiniCartDrawer" class="bc-drawer" aria-label="Shopping Bag">
-  <div class="bc-drawer-head">
-    <h3>Your Bakery Bag</h3>
+  <div class="bc-drawer-head bc-drawer-head-crimson">
+    <div>
+      <small style="color:var(--bc-yellow);letter-spacing:0.12em;font-weight:700;text-transform:uppercase;">LIVE ORDER TICKET</small>
+      <h3 class="m-0 text-white">Your Cookie Bag</h3>
+    </div>
     <button type="button" class="bc-close-x" data-close-drawer aria-label="Close bag">×</button>
   </div>
   <div id="bcMiniCartBody" class="bc-drawer-body"></div>
@@ -136,7 +176,7 @@ $footerCart = isset($cart_details) ? (int)$cart_details['total_count'] : (int)(g
 <!-- Quick View Modal -->
 <dialog id="bcQuickViewModal" class="bc-modal">
   <div class="bc-modal-head">
-    <h4 class="m-0">Quick Preview</h4>
+    <h4 class="m-0">Cookie Details</h4>
     <button type="button" class="bc-close-x" onclick="this.closest('dialog').close()" aria-label="Close">×</button>
   </div>
   <div id="bcQuickViewBody" class="bc-modal-body"></div>
@@ -145,7 +185,7 @@ $footerCart = isset($cart_details) ? (int)$cart_details['total_count'] : (int)(g
 <!-- Compare Modal & Bar -->
 <dialog id="bcCompareModal" class="bc-modal">
   <div class="bc-modal-head">
-    <h4 class="m-0">Compare Products</h4>
+    <h4 class="m-0">Compare Cookies</h4>
     <button type="button" class="bc-close-x" onclick="this.closest('dialog').close()" aria-label="Close">×</button>
   </div>
   <div id="bcCompareBody" class="bc-modal-body"></div>
@@ -162,6 +202,9 @@ $footerCart = isset($cart_details) ? (int)$cart_details['total_count'] : (int)(g
 <button type="button" id="bcBackToTop" class="bc-backtop" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/js/buttercrunch.js?v=4.1"></script>
+<script src="assets/js/buttercrunch.js?v=5.0"></script>
+<?php if ($activePage === 'index'): ?>
+<script src="assets/js/buttercrunch-stage.js?v=5.0" defer></script>
+<?php endif; ?>
 </body>
 </html>
