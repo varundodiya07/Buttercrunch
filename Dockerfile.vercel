@@ -40,6 +40,66 @@ Header always set X-Content-Type-Options nosniff
     </FilesMatch>
 </DirectoryMatch>
 EOF
+COPY <<'BCJS' /var/www/html/bc-upload-v2.js
+(() => {
+  if (window.bcPartsReady) return;
+  window.bcPartsReady=true;
+  for (const form of document.querySelectorAll('form[enctype="multipart/form-data"]')) {
+    const inputs=[...form.querySelectorAll('input[type=file]')];
+    if(!inputs.length) continue;
+    const status=document.createElement('div');
+    status.setAttribute('role','status');status.style.cssText='padding:8px;font-size:13px;color:#704323;background:#fff7e4;border-radius:8px;margin:6px 0;grid-column:1/-1;';
+    const hint=inputs.some(i=>/video|gallery|banner/.test(i.name))?'Images under 10 MB each · Videos under 60 MB each':inputs.some(i=>i.name==='attachment')?'Images under 10 MB · PDF under 4 MB':'Images under 10 MB each';
+    status.textContent=hint;
+    inputs.at(-1).insertAdjacentElement('afterend',status);
+    let busy=false;
+    form.addEventListener('submit',async e=>{
+      const list=inputs.flatMap(el=>[...el.files].map(file=>({el,file})));
+      if(!list.length) return;
+      if(busy){e.preventDefault();return;}
+      const total=list.reduce((n,x)=>n+x.file.size,0);
+      try {
+        if(list.length>20) throw Error('Select at most 20 files.');
+        for(const x of list){
+          const ext=x.file.name.split('.').pop().toLowerCase();const field=x.el.name.replace('[]','');
+          const video=['mp4','mov','webm','m4v','ogg','ogv'].includes(ext);
+          const allowed={image:'jpg jpeg webp png',avatar:'jpg jpeg webp png',attachment:'jpg jpeg webp png pdf',video_file:'mp4 mov webm ogg',gallery:'jpg jpeg webp png mp4 webm mov',banner_image:'jpg jpeg webp png gif avif mp4 mov webm m4v ogv ogg'};
+          if(!allowed[field]?.split(' ').includes(ext))throw Error('Unsupported file format for this field.');
+          if(!x.file.size || x.file.size>=(video?60000000:ext==='pdf'?4000000:10000000)) throw Error('Check file size. '+hint);
+          x.info={field,ext,size:x.file.size,token:crypto.randomUUID().replaceAll('-','')};
+        }
+        if(total<=3500000) return;
+        e.preventDefault();e.stopImmediatePropagation();busy=true;
+        const csrf=form.querySelector('[name=csrf_token],[name=csrf]');
+        let sent=0;
+        for(const {file,info} of list){
+          for(let i=0;i<file.size;i+=2000000){
+            status.textContent='Uploading '+Math.round(100*sent/total)+'% ...';
+            const fd=new FormData();for(const [k,v] of Object.entries(info)) fd.append(k,v);
+            fd.append(csrf.name,csrf.value);fd.append('bc_part',i/2000000);
+            const piece=file.slice(i,i+2000000);fd.append('piece',piece,'chunk.bin');
+            let ok=false;
+            for(let retry=0;retry<3&&!ok;retry++){
+              const r=await fetch(form.action,{method:'POST',body:fd,credentials:'same-origin'}).catch(()=>null);
+              if(!r || r.status>=500)continue;
+              if(r.redirected || r.status===403)throw Error('Session expired. Reload and sign in again.');
+              if(!r.ok || !((await r.json()).ok)) throw Error('Upload rejected. Check the file format and size.');
+              ok=true;
+            }
+            if(!ok) throw Error('Upload failed. Check your connection and retry.');
+            sent+=piece.size;
+          }
+        }
+        const add=(key,val)=>{const h=document.createElement('input');h.type='hidden';h.name=key;h.value=val;form.append(h);};
+        add('bc_files',JSON.stringify(list.map(x=>x.info)));
+        if(e.submitter?.name)add(e.submitter.name,e.submitter.value);
+        status.textContent='Uploaded 100% · Saving...';inputs.forEach(el=>el.disabled=true);
+        HTMLFormElement.prototype.submit.call(form);
+      }catch(err){e.preventDefault();e.stopImmediatePropagation();busy=false;status.textContent=err.message;}
+    },true);
+  }
+})();
+BCJS
 COPY <<'PHP_MEDIA' /var/www/html/bc-media.php
 <?php
 // Vercel media adapter. Existing assets are still served by Apache.
@@ -67,11 +127,84 @@ function bcMediaType(string $src,string $name): string {
     }
     return $wanted;
 }
+// Split large uploads into immutable 2 MB parts. Tokens are bound to this login.
+const BC_PART=2000000;
+function bcPartKey(array $f,bool $admin):string {
+    $allowed=$admin?['image','banner_image','video_file','gallery']:['avatar','attachment'];
+    $field=$f['field']??''; $ext=$f['ext']??''; $size=(int)($f['size']??0);
+    if (!in_array($field,$allowed,true) || !preg_match('/^[a-f0-9]{32}$/D',$f['token']??'')) bcMediaError(400,'Invalid upload form.');
+    $video=in_array($ext,['mp4','webm','mov','m4v','ogv','ogg'],true);
+    $pdf=$ext==='pdf' && $field==='attachment';
+    if ($video && !in_array($field,['gallery','video_file','banner_image'],true)) bcMediaError(415,'Choose an image for this field.');
+    if (!$video && !$pdf && !in_array($ext,['jpg','jpeg','png','webp','gif','avif'],true)) bcMediaError(415,'Unsupported format.');
+    if ($size<1 || $size>=($video?60000000:($pdf?4000000:10000000))) bcMediaError(413,'Images must be under 10 MB, videos under 60 MB and PDFs under 4 MB.');
+    return hash('sha256',json_encode([session_id(),$admin?'admin':'user',$field,$ext,$size,$f['token']]));
+}
+function bcReceiveParts(bool $admin):void {
+    global $pdo;
+    $part=isset($_POST['bc_part']);
+    if (!$part && !isset($_POST['bc_files'])) return;
+    if (!($admin?is_admin():is_logged_in()) || !verify_csrf($_POST['csrf_token']??$_POST['csrf']??'')) bcMediaError(403,'Session expired. Reload and sign in again.');
+    if ($part) {
+        $id=bcPartKey($_POST,$admin); $i=(int)$_POST['bc_part']; $size=(int)$_POST['size'];
+        $src=$_FILES['piece']['tmp_name']??'';
+        if ($i<0 || $i>=ceil($size/BC_PART) || !is_uploaded_file($src) || filesize($src)!==min(BC_PART,$size-$i*BC_PART)) bcMediaError(400,'Incomplete chunk. Retry.');
+        session_write_close();
+        try {
+            if (!$i) {
+                $pdo->exec('CREATE TABLE IF NOT EXISTS bc_media_parts (bucket CHAR(64) NOT NULL, seq SMALLINT UNSIGNED NOT NULL, body MEDIUMBLOB NOT NULL, added TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(bucket,seq), KEY age_idx(added))');
+                $pdo->exec('CREATE TABLE IF NOT EXISTS bc_media_links (bucket CHAR(64) PRIMARY KEY, filename VARCHAR(100) UNIQUE NOT NULL)');
+                $pdo->exec('DELETE FROM bc_media_parts WHERE added < NOW() - INTERVAL 1 DAY AND bucket NOT IN (SELECT bucket FROM bc_media_links) LIMIT 10');
+            }
+            $stmt=$pdo->prepare('INSERT INTO bc_media_parts(bucket,seq,body) VALUES(?,?,?)');
+            $stmt->bindValue(1,$id); $stmt->bindValue(2,$i,PDO::PARAM_INT); $stmt->bindValue(3,file_get_contents($src),PDO::PARAM_LOB); $stmt->execute();
+        } catch(PDOException $e) {
+            if (($e->errorInfo[1]??0)!=1062) {error_log('Upload part SQL error '.($e->errorInfo[1]??0));bcMediaError(503,'Upload storage failed. Retry.');}
+        }
+        header('Content-Type: application/json');exit('{"ok":true}');
+    }
+    $files=json_decode($_POST['bc_files'],true);
+    if (!is_array($files) || count($files)>20) bcMediaError(400,'Select up to 20 files.');
+    foreach ($files as $f) {
+        $id=bcPartKey($f,$admin); $size=(int)$f['size']; $field=$f['field'];
+        $q=$pdo->prepare('SELECT COUNT(*),SUM(OCTET_LENGTH(body)) FROM bc_media_parts WHERE bucket=?');
+        $q->execute([$id]);[$count,$bytes]=$q->fetch(PDO::FETCH_NUM);
+        if ((int)$count!==(int)ceil($size/BC_PART) || (int)$bytes!==$size) bcMediaError(400,'Missing upload data. Please retry.');
+        $q=$pdo->prepare('SELECT body FROM bc_media_parts WHERE bucket=? AND seq=0');$q->execute([$id]);
+        $temp=tempnam(sys_get_temp_dir(),'bcm');
+        register_shutdown_function(static function()use($temp){if ($temp) @unlink($temp);});
+        if (!$temp || !file_put_contents($temp,$q->fetchColumn())) bcMediaError(503,'Temporary storage unavailable.');
+        $GLOBALS['bcValidatedParts'][$temp]=[$id,$size];
+        $entry=['tmp_name'=>$temp,'size'=>$size,'error'=>UPLOAD_ERR_OK,'name'=>$id.'.'.$f['ext'],'type'=>''];
+        if ($field==='gallery') {foreach($entry as $k=>$v) $_FILES[$field][$k][]=$v;} else $_FILES[$field]=$entry;
+    }
+}
+function bcStreamParts(PDO $db,string $id,int $len,string $mime):never {
+    $start=0; $end=$len-1;
+    header('Content-Type: '.$mime);header('Accept-Ranges: bytes');header("Content-Security-Policy: default-src 'none'; sandbox");
+    if (isset($_SERVER['HTTP_RANGE'])) {
+        if (!preg_match('/^bytes=(\d*)-(\d*)$/D',$_SERVER['HTTP_RANGE'],$r) || ($r[1]==='' && $r[2]==='')) bcMediaError(416,'Invalid range');
+        if ($r[1]==='') $start=max(0,$len-(int)$r[2]); else { $start=(int)$r[1]; if($r[2]!=='') $end=min($end,(int)$r[2]); }
+        if ($start>$end) {header('Content-Range: bytes */'.$len);http_response_code(416);exit;}
+        if(str_starts_with($mime,'video/')) $end=min($end,$start+BC_PART-1);
+        http_response_code(206); header("Content-Range: bytes $start-$end/$len");
+    }
+    header('Content-Length: '.($end-$start+1));
+    if ($_SERVER['REQUEST_METHOD']==='HEAD') exit;
+    $q=$db->prepare('SELECT body FROM bc_media_parts WHERE bucket=? AND seq=?');
+    for($i=intdiv($start,BC_PART);$i<=intdiv($end,BC_PART);$i++) {
+        $q->execute([$id,$i]);$b=$q->fetchColumn();$offset=max(0,$start-$i*BC_PART);
+        echo substr($b,$offset,$end-$i*BC_PART+1-$offset);
+        if(ob_get_level()) ob_flush();flush();
+    }
+    exit;
+}
 function bcMediaSave(string $src,string $dest): bool {
     global $pdo;
     $name=basename($dest);
-    if (!bcMediaName($name) || !is_uploaded_file($src)) bcMediaError(400,'Upload failed. Select the file again.');
-    if (!filesize($src) || filesize($src)>4194304) bcMediaError(413,'Select a file up to 4 MB.');
+    $parts=$GLOBALS['bcValidatedParts'][$src]??null;
+    if (!bcMediaName($name) || (!$parts && !is_uploaded_file($src))) bcMediaError(400,'Upload failed. Select the file again.');
+    if (!filesize($src) || (!$parts && filesize($src)>4194304)) bcMediaError(413,'Select a file up to 4 MB.');
     $mime=bcMediaType($src,$name);
     if (!$mime) bcMediaError(415,'Unsupported file or incorrect extension. Try a smaller JPG or PNG.');
     $owner=null;
@@ -84,7 +217,11 @@ function bcMediaSave(string $src,string $dest): bool {
         $q=$pdo->prepare('INSERT INTO bc_media_files(filename,mime,owner_id,payload) VALUES(?,?,?,?)');
         $q->bindValue(1,$name); $q->bindValue(2,$mime);
         $q->bindValue(3,$owner,$owner===null?PDO::PARAM_NULL:PDO::PARAM_INT);
-        $q->bindValue(4,file_get_contents($src),PDO::PARAM_LOB);
+        if ($parts) {
+            $link=$pdo->prepare('INSERT INTO bc_media_links(bucket,filename) VALUES(?,?)');
+            $link->execute([$parts[0],$name]);
+        }
+        $q->bindValue(4,$parts?'bcparts:'.$parts[0].':'.$parts[1]:file_get_contents($src),PDO::PARAM_LOB);
         $q->execute();
         return true;
     } catch(Throwable $e) {
@@ -113,6 +250,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__) {
         header('Cache-Control: private, no-store');
         header('Content-Disposition: attachment; filename="'.$name.'"');
     } else header('Cache-Control: public, max-age=86400');
+    if (preg_match('/^bcparts:([a-f0-9]{64}):([0-9]+)$/D',$item['payload'],$m)) bcStreamParts($pdo,$m[1],(int)$m[2],$item['mime']);
     $data=$item['payload']; $len=strlen($data);
     header('Content-Type: '.$item['mime']); header('Accept-Ranges: bytes');
     header("Content-Security-Policy: default-src 'none'; sandbox");
@@ -142,12 +280,17 @@ foreach ($paths as $path) {
     if ($path==='account.php') $s=str_replace('$attach = \'tkt_\' . $uid . \'_\' . time() . \'.\' . $ext;','$attach = \'tkt_\' . bin2hex(random_bytes(16)) . \'.\' . $ext;',$s);
     $changes=substr_count($s,'bin2hex(random_bytes(16)) . \'.\' . ');
     if (!$calls || $calls!==$changes) throw new Exception('Review upload paths in '.$path);
-    $s=str_replace(['400 * 1024 * 1024','400 MB','400MB','50MB','10MB','50 * 1024 * 1024','10 * 1024 * 1024'],['4 * 1024 * 1024','4 MB','4MB','4MB','4MB','4 * 1024 * 1024','4 * 1024 * 1024'],$s);
+    $s=str_replace(['50MB','50 * 1024 * 1024','10 * 1024 * 1024','4 * 1024 * 1024','under 4 MB','up to 10MB','up to 60MB'],['60MB','59999999','9999999','9999999','under 10 MB','under 10MB','under 60MB'],$s);
+    $s=preg_replace_callback('~<form\\b[^>]*multipart/form-data[^>]*>~i',fn($m)=>'<script defer src="/bc-upload-v2.js"></script>'.$m[0],$s,1,$matches);
+    if(!$matches) throw new Exception('No upload form found: '.$path);
+    $s=preg_replace_callback('~require_once [^;]+config/config.php[^;]*;~',fn($m)=>$m[0]."\nbcReceiveParts(".($path==='account.php'?'false':'true').");",$s,1,$matches);
+    if(!$matches) throw new Exception('Missing config: '.$path);
     file_put_contents($path,$s);
 }
 $path='includes/store_core.php';
 $s=str_replace('if (is_file($path)) {','if (is_file($path) || bcMediaName($file)) {',file_get_contents($path),$n);
 if ($n!==1) throw new Exception('Check media helper');
+$s=str_replace('return (int)round((($reg - $eff) / $reg) * 100);','return min($eff > 0 ? 99 : 100, (int)round((($reg - $eff) / $reg) * 100));',$s);
 file_put_contents($path,$s);
 $config=file_get_contents('config/config.php');
 $config=preg_replace_callback('/<\?php/',fn()=>"<?php\nrequire_once dirname(__DIR__).'/bc-media.php';",$config,1);
@@ -158,6 +301,11 @@ $im=imagecreatetruecolor(4,4);
 imagepng($im,'/tmp/media-test.png');
 if (bcMediaType('/tmp/media-test.png','test.png')!=='image/png' || bcMediaType('/tmp/media-test.png','test.jpg')!=='') exit(1);
 echo "Media validation passed\n";
+foreach ([['jpg',9999999],['mp4',59999999]] as [$ext,$bytes]) {
+    $test=['field'=>'banner_image','ext'=>$ext,'size'=>$bytes,'token'=>str_repeat('a',32)];
+    if (strlen(bcPartKey($test,true))!==64) exit(1);
+}
+echo "Upload boundary checks passed\n";
 PHP_PATCH
 RUN set -eu; php /tmp/bc-build.php; for p in bc-media.php config/config.php includes/store_core.php admin/products.php admin/storefront.php admin/categories.php account.php; do php -l "$p"; done; apache2ctl configtest
 EXPOSE 80
