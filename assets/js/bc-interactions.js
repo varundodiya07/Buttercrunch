@@ -1,23 +1,29 @@
 /* ============================================================
-   ButterCrunch — Micro-Interactions, Cart Flight, PDP & Auth Motion
+   ButterCrunch — Micro-Interactions, Cart Flight, Dynamic Island,
+   Quick View Sheet, PDP Zoom & Auth Motion
    ============================================================ */
 (function () {
   'use strict';
 
   var isFinePointer = typeof window.matchMedia === 'function' &&
     window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var lastFocusedBeforeQuickView = null;
 
   function canFullMotion() {
     return !window.bcMotion || window.bcMotion.isFull();
   }
 
-  /* ── 1. Subtle 3D Product Card Tilt (Desktop Fine Pointer) ── */
+  function isHighQuality() {
+    return !window.bcMotion || window.bcMotion.getQuality() === 'high';
+  }
+
+  /* ── 1. Subtle 3D Product Card Tilt (High Quality + Desktop) ─ */
   function initCardTilt() {
     if (!isFinePointer) return;
     var activeCard = null;
 
     document.addEventListener('mousemove', function (e) {
-      if (!canFullMotion()) return;
+      if (!canFullMotion() || !isHighQuality()) return;
       var card = e.target.closest('.bc-card, .bc-bundle-card, .bc-offer-card');
       if (card !== activeCard) {
         if (activeCard) {
@@ -51,7 +57,8 @@
   function findVisibleBagTarget() {
     var candidates = [
       document.querySelector('.bc-bag-btn'),
-      document.querySelector('.bc-mobile-dock [data-bs-target="#bcMiniCartDrawer"]'),
+      document.querySelector('.bc-dynamic-island'),
+      document.querySelector('.bc-mobile-dock .cart-count-badge'),
       document.querySelector('.bc-bag-count')
     ];
     for (var i = 0; i < candidates.length; i++) {
@@ -82,6 +89,8 @@
       void bag.offsetWidth;
       bag.classList.add('bc-bag-bump');
     }
+
+    updateDynamicIsland();
 
     if (!canFullMotion()) return;
 
@@ -118,7 +127,7 @@
         { transform: 'translate3d(' + (dx * 0.45) + 'px, ' + (dy * 0.45 - 48) + 'px, 0) scale(0.75) rotate(12deg)', opacity: 0.9 },
         { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(0.24) rotate(24deg)', opacity: 0.15 }
       ], {
-        duration: 560,
+        duration: 540,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
       });
       anim.onfinish = function () {
@@ -132,7 +141,68 @@
     }
   }
 
-  /* ── 3. Wishlist Heart Pop ────────────────────────────────── */
+  /* ── 3. Mobile Dynamic Island Cart Capsule ────────────────── */
+  var islandEl = null;
+
+  function getCartCount() {
+    var badge = document.querySelector('.bc-bag-count, .cart-count-badge');
+    return badge ? parseInt(badge.textContent || '0', 10) || 0 : 0;
+  }
+
+  function updateDynamicIsland() {
+    if (!islandEl) return;
+    var count = getCartCount();
+    var textEl = islandEl.querySelector('.bc-dynamic-island__text');
+    if (textEl) {
+      textEl.textContent = count === 1 ? '1 cookie in your bag' : count + ' cookies in your bag';
+    }
+    var isInputFocused = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/i.test(document.activeElement.tagName);
+    var scrolledEnough = (window.scrollY || 0) > 180;
+    var onCheckout = /checkout\.php|cart\.php/i.test(window.location.pathname || '');
+    islandEl.classList.toggle('is-visible', count > 0 && scrolledEnough && !onCheckout && !isInputFocused);
+  }
+
+  function initDynamicIsland() {
+    if (/checkout\.php|cart\.php/i.test(window.location.pathname || '')) return;
+    islandEl = document.createElement('div');
+    islandEl.className = 'bc-dynamic-island no-print';
+    islandEl.setAttribute('role', 'region');
+    islandEl.setAttribute('aria-label', 'Quick bag summary');
+    islandEl.innerHTML =
+      '<span class="bc-dynamic-island__dot" aria-hidden="true"></span>' +
+      '<span class="bc-dynamic-island__text">0 cookies in your bag</span>' +
+      '<button type="button" class="bc-dynamic-island__cta">View Bag</button>';
+
+    islandEl.querySelector('.bc-dynamic-island__cta').addEventListener('click', function () {
+      if (typeof window.bcOpenMiniCart === 'function') window.bcOpenMiniCart();
+      else window.location.href = 'cart.php';
+    });
+
+    document.body.appendChild(islandEl);
+    window.addEventListener('scroll', updateDynamicIsland, { passive: true });
+    document.addEventListener('focusin', updateDynamicIsland);
+    document.addEventListener('focusout', updateDynamicIsland);
+    updateDynamicIsland();
+  }
+
+  /* ── 4. Quick View Backdrop & Focus Restoration ───────────── */
+  function initQuickViewEnhancements() {
+    var dlg = document.getElementById('bcQuickViewModal');
+    if (!dlg) return;
+
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) dlg.close();
+    });
+
+    dlg.addEventListener('close', function () {
+      if (lastFocusedBeforeQuickView && typeof lastFocusedBeforeQuickView.focus === 'function') {
+        lastFocusedBeforeQuickView.focus();
+      }
+      lastFocusedBeforeQuickView = null;
+    });
+  }
+
+  /* ── 5. Wishlist Heart Pop ────────────────────────────────── */
   function wishlistPop(btnEl, added) {
     if (!btnEl) return;
     btnEl.classList.remove('bc-heart-pop');
@@ -145,7 +215,7 @@
     }
   }
 
-  /* ── 4. PDP Smooth Pointer Zoom (without breaking click/crack) ─ */
+  /* ── 6. PDP Smooth Pointer Zoom ───────────────────────────── */
   function initPdpZoom() {
     var stage = document.getElementById('pdpMainStage');
     var img = document.getElementById('mainMediaImg');
@@ -166,7 +236,7 @@
     });
   }
 
-  /* ── 5. Account KPI Counter Animation ─────────────────────── */
+  /* ── 7. Account KPI Counter Animation ─────────────────────── */
   function initKpiCounters() {
     var nodes = document.querySelectorAll('[data-bc-count]');
     if (!nodes.length || typeof IntersectionObserver === 'undefined') return;
@@ -184,7 +254,7 @@
           return;
         }
         var start = performance.now();
-        var duration = 700;
+        var duration = 680;
         function step(now) {
           var p = Math.min(1, (now - start) / duration);
           var eased = 1 - Math.pow(1 - p, 3);
@@ -199,7 +269,7 @@
     nodes.forEach(function (n) { io.observe(n); });
   }
 
-  /* ── 6. Auth Form Validation Shake ────────────────────────── */
+  /* ── 8. Auth Form Validation Shake ────────────────────────── */
   function initAuthMotion() {
     document.addEventListener('invalid', function (e) {
       var form = e.target && e.target.closest('form');
@@ -210,11 +280,12 @@
     }, true);
   }
 
-  /* ── 7. Public Event Hooks ────────────────────────────────── */
+  /* ── 9. Public Event Hooks ────────────────────────────────── */
   window.bcMotionEvents = {
     onCartAdded: flyToCart,
     onWishlistToggled: wishlistPop,
     onQuickViewOpen: function () {
+      lastFocusedBeforeQuickView = document.activeElement;
       window.dispatchEvent(new CustomEvent('bc:quickview-open'));
     },
     onQuickViewClose: function () {
@@ -224,6 +295,8 @@
 
   function boot() {
     initCardTilt();
+    initDynamicIsland();
+    initQuickViewEnhancements();
     initPdpZoom();
     initKpiCounters();
     initAuthMotion();

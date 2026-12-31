@@ -1,6 +1,7 @@
 /* ============================================================
    ButterCrunch — Branded Canvas Particle System
    Cookie crumbs, chocolate specks, golden butter dust & sparkles.
+   Adapts to bcMotion quality profile (high / balanced / performance).
    DPR-capped, auto-pauses when hidden, disabled on checkout.
    ============================================================ */
 (function () {
@@ -18,9 +19,14 @@
 
   var COLORS = ['#F4B942', '#D9912E', '#B96B32', '#5A3222', '#FFE49E'];
 
+  function getQuality() {
+    return window.bcMotion ? window.bcMotion.getQuality() : 'high';
+  }
+
   function canRun() {
     if (isCheckout) return false;
-    return !window.bcMotion || window.bcMotion.isFull();
+    if (window.bcMotion && !window.bcMotion.isFull()) return false;
+    return getQuality() !== 'performance';
   }
 
   function resize() {
@@ -42,8 +48,8 @@
       y: Math.random() * height,
       vx: (Math.random() - 0.5) * 0.28,
       vy: -0.18 - Math.random() * 0.35,
-      size: 1.8 + Math.random() * 3.2,
-      alpha: 0.22 + Math.random() * 0.38,
+      size: 1.8 + Math.random() * 3.0,
+      alpha: 0.22 + Math.random() * 0.36,
       color: COLORS[Math.floor(Math.random() * COLORS.length)],
       rot: Math.random() * Math.PI * 2,
       vRot: (Math.random() - 0.5) * 0.03,
@@ -54,7 +60,10 @@
 
   function seedAmbient() {
     if (!isHomepage || !canRun()) return;
-    var targetCount = width < 768 ? 8 : 24;
+    var q = getQuality();
+    var targetCount = q === 'high'
+      ? (width < 768 ? 8 : 24)
+      : (width < 768 ? 4 : 10);
     var existingAmbient = particles.filter(function (p) { return p.ambient; }).length;
     for (var i = existingAmbient; i < targetCount; i++) {
       particles.push(createAmbientParticle());
@@ -64,10 +73,10 @@
   function burst(x, y, count) {
     if (!canRun()) return;
     ensureCanvas();
-    var amount = Math.min(18, Math.max(3, count || 8));
+    var amount = Math.min(16, Math.max(3, count || 8));
     for (var i = 0; i < amount; i++) {
       var angle = (Math.PI * 2 * i) / amount + (Math.random() - 0.5) * 0.45;
-      var speed = 1.6 + Math.random() * 3.2;
+      var speed = 1.6 + Math.random() * 3.0;
       particles.push({
         ambient: false,
         kind: i % 3 === 0 ? 'sparkle' : 'crumb',
@@ -75,7 +84,7 @@
         y: y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 0.9,
-        size: 2.2 + Math.random() * 3.2,
+        size: 2.2 + Math.random() * 3.0,
         alpha: 0.92,
         color: COLORS[Math.floor(Math.random() * COLORS.length)],
         rot: Math.random() * Math.PI * 2,
@@ -133,7 +142,6 @@
       p.rot += p.vRot;
 
       if (p.ambient) {
-        // Keep ambient particles mostly within upper hero / viewport nicely
         if (p.y < -12) {
           p.y = height + 10;
           p.x = Math.random() * width;
@@ -141,7 +149,7 @@
         if (p.x < -12) p.x = width + 10;
         if (p.x > width + 12) p.x = -10;
       } else {
-        p.vy += 0.09; // gentle crumb gravity
+        p.vy += 0.09;
         p.vx *= 0.985;
         p.life -= p.decay;
         if (p.life <= 0) {
@@ -172,6 +180,17 @@
     if (ctx) ctx.clearRect(0, 0, width, height);
   }
 
+  function destroy() {
+    particles = [];
+    stopLoop();
+    window.removeEventListener('resize', resize);
+    if (canvas && canvas.parentNode) {
+      canvas.parentNode.removeChild(canvas);
+      canvas = null;
+      ctx = null;
+    }
+  }
+
   function ensureCanvas() {
     if (canvas) return;
     canvas = document.createElement('canvas');
@@ -181,11 +200,18 @@
     document.body.appendChild(canvas);
     resize();
     window.addEventListener('resize', resize, { passive: true });
+    if (window.bcMotion && typeof window.bcMotion.register === 'function') {
+      window.bcMotion.register('particles', destroy);
+    }
   }
 
   function init() {
     isHomepage = !!document.getElementById('hero-tray');
-    if (!canRun()) return;
+    if (!canRun()) {
+      particles = [];
+      stopLoop();
+      return;
+    }
     ensureCanvas();
     if (isHomepage) {
       seedAmbient();
@@ -198,14 +224,8 @@
     else if (canRun() && particles.length) startLoop();
   });
 
-  window.addEventListener('bc:motion-change', function (e) {
-    if (e.detail && e.detail.mode === 'full') {
-      init();
-    } else {
-      particles = [];
-      stopLoop();
-    }
-  });
+  window.addEventListener('bc:motion-change', init);
+  window.addEventListener('bc:quality-change', init);
 
   window.bcBurstParticles = burst;
 

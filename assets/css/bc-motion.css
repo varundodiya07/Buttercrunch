@@ -6,6 +6,11 @@
   --bc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --bc-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --bc-ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --bc-dur-instant: 100ms;
+  --bc-dur-btn: 160ms;
+  --bc-dur-card: 260ms;
+  --bc-dur-modal: 360ms;
+  --bc-dur-section: 540ms;
   --bc-motion-gold: #F4B942;
   --bc-motion-caramel: #B96B32;
   --bc-motion-crimson: #5D1220;
@@ -50,7 +55,7 @@
   background: radial-gradient(circle at 50% 42%, #4a1520 0%, #2b0b12 65%, #17080b 100%);
   color: var(--bc-motion-cream);
   pointer-events: none;
-  will-change: transform, opacity, clip-path;
+  will-change: transform, opacity;
 }
 .bc-entry-curtain__inner {
   text-align: center;
@@ -68,7 +73,7 @@
   box-shadow: 0 18px 44px rgba(244, 185, 66, 0.32);
   color: var(--bc-motion-cocoa);
   font-size: 28px;
-  animation: bcCurtainPop 0.55s var(--bc-ease-spring) both;
+  animation: bcCurtainPop 0.52s var(--bc-ease-spring) both;
 }
 .bc-entry-curtain__title {
   font-family: 'Playfair Display', Georgia, serif;
@@ -77,7 +82,7 @@
   letter-spacing: -0.02em;
   color: #FFF8EB;
   margin: 0 0 10px;
-  animation: bcCurtainFadeUp 0.5s 0.08s var(--bc-ease-out) both;
+  animation: bcCurtainFadeUp 0.46s 0.08s var(--bc-ease-out) both;
 }
 .bc-entry-curtain__line {
   width: 140px;
@@ -86,12 +91,12 @@
   border-radius: 999px;
   background: linear-gradient(90deg, transparent, var(--bc-motion-gold), transparent);
   transform-origin: center;
-  animation: bcCurtainLine 0.55s 0.14s var(--bc-ease-out) both;
+  animation: bcCurtainLine 0.5s 0.14s var(--bc-ease-out) both;
 }
 .bc-entry-curtain.is-leaving {
   opacity: 0;
   transform: translateY(-16px) scale(1.02);
-  transition: opacity 0.42s var(--bc-ease-out), transform 0.48s var(--bc-ease-out);
+  transition: opacity 0.4s var(--bc-ease-out), transform 0.45s var(--bc-ease-out);
 }
 @keyframes bcCurtainPop {
   from { opacity: 0; transform: scale(0.7) rotate(-14deg); }
@@ -116,7 +121,7 @@
   z-index: 4;
 }
 
-/* ── 5. Hero Tray Auto-Play, Float & Independent Parallax ──── */
+/* ── 4. Hero Tray Auto-Play, Float & Independent Parallax ──── */
 .bc-tray-cookie img {
   transform: translate3d(var(--mx, 0px), calc(var(--my, 0px) + var(--float-y, 0px)), 0);
   transition: transform 0.35s var(--bc-ease-out), filter 0.35s ease;
@@ -130,7 +135,6 @@
   50%      { --float-y: -8px; }
 }
 
-/* Progressive active dot indicator */
 .bc-tray-dot {
   position: relative;
   overflow: hidden;
@@ -153,7 +157,6 @@
   to   { transform: scaleX(1); }
 }
 
-/* Hero Play / Pause Toggle Button */
 .bc-tray-playbtn {
   width: 36px;
   height: 36px;
@@ -166,7 +169,7 @@
   justify-content: center;
   font-size: 12px;
   backdrop-filter: blur(8px);
-  transition: transform 0.2s var(--bc-ease-spring), background-color 0.2s ease, border-color 0.2s ease;
+  transition: transform var(--bc-dur-btn) var(--bc-ease-spring), background-color 0.2s ease, border-color 0.2s ease;
 }
 .bc-tray-playbtn:hover {
   transform: scale(1.08);
@@ -174,23 +177,21 @@
   border-color: var(--bc-motion-gold);
 }
 
-/* Hero content swap micro-transition */
 [data-tray-title].is-swapping,
 [data-tray-desc].is-swapping,
 [data-tray-cat].is-swapping,
 [data-tray-price].is-swapping {
-  animation: bcHeroTextSwap 0.38s var(--bc-ease-out);
+  animation: bcHeroTextSwap 0.36s var(--bc-ease-out);
 }
 @keyframes bcHeroTextSwap {
   from { opacity: 0.25; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* ── 6. Product Cards, Magnetic Buttons & 3D Tilt ──────────── */
+/* ── 5. Product Cards, 3D Tilt & Magnetic CTA Polish ───────── */
 .bc-tilt-ready {
   transform-style: preserve-3d;
-  transition: transform 0.28s var(--bc-ease-out), box-shadow 0.28s var(--bc-ease-out);
-  will-change: transform;
+  transition: transform var(--bc-dur-card) var(--bc-ease-out), box-shadow var(--bc-dur-card) var(--bc-ease-out);
 }
 .bc-tilt-ready.is-tilting {
   transform: perspective(900px) rotateX(var(--bc-rx, 0deg)) rotateY(var(--bc-ry, 0deg)) translateY(-4px);
@@ -202,6 +203,17 @@
 .bc-tilt-ready:hover .bc-card-media img,
 .bc-tilt-ready:hover .bc-bundle-media img {
   transform: scale(1.06);
+}
+
+.bc-btn-primary,
+.bc-btn-gold,
+.bc-tray-btn {
+  transition: transform var(--bc-dur-btn) var(--bc-ease-spring), box-shadow var(--bc-dur-btn) ease, background-color var(--bc-dur-btn) ease;
+}
+.bc-btn-primary:active,
+.bc-btn-gold:active,
+.bc-tray-btn:active {
+  transform: scale(0.96);
 }
 
 /* Flying image to cart */
@@ -221,24 +233,23 @@
 }
 @keyframes bcBagBump {
   0%   { transform: scale(1); }
-  35%  { transform: scale(1.26) rotate(-8deg); }
+  35%  { transform: scale(1.24) rotate(-8deg); }
   70%  { transform: scale(0.92) rotate(4deg); }
   100% { transform: scale(1) rotate(0); }
 }
 
 .bc-heart-pop {
-  animation: bcHeartPop 0.44s var(--bc-ease-spring);
+  animation: bcHeartPop 0.42s var(--bc-ease-spring);
 }
 @keyframes bcHeartPop {
   0%   { transform: scale(1); }
-  40%  { transform: scale(1.36); }
+  40%  { transform: scale(1.34); }
   75%  { transform: scale(0.88); }
   100% { transform: scale(1); }
 }
 
-/* Form validation subtle shake */
 .bc-form-shake {
-  animation: bcFormShake 0.38s var(--bc-ease-out);
+  animation: bcFormShake 0.36s var(--bc-ease-out);
 }
 @keyframes bcFormShake {
   0%, 100% { transform: translateX(0); }
@@ -248,24 +259,96 @@
   88% { transform: translateX(2px); }
 }
 
-/* Quick View dialog smooth reveal */
-#bcQuickViewModal .modal-dialog {
-  transition: transform 0.32s var(--bc-ease-out), opacity 0.28s ease;
+/* ── 6. Quick View Modal & Mobile Bottom Sheet ─────────────── */
+#bcQuickViewModal {
+  transition: opacity 0.24s ease, transform 0.32s var(--bc-ease-out);
+}
+#bcQuickViewModal[open] {
+  animation: bcModalPop 0.32s var(--bc-ease-out) both;
+}
+@keyframes bcModalPop {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 640px) {
+  #bcQuickViewModal {
+    margin: auto 0 0 0;
+    max-width: 100%;
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 12px);
+  }
+  #bcQuickViewModal[open] {
+    animation: bcSheetUp 0.34s var(--bc-ease-out) both;
+  }
+  @keyframes bcSheetUp {
+    from { opacity: 0; transform: translateY(100%); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
 }
 
-/* ── 7. Header Scroll Compact State ────────────────────────── */
+/* ── 7. Mobile Dynamic Island Cart Capsule ─────────────────── */
+.bc-dynamic-island {
+  position: fixed;
+  left: 50%;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  transform: translate3d(-50%, 18px, 0) scale(0.94);
+  z-index: 990;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 12px;
+  border-radius: 999px;
+  background: rgba(23, 19, 16, 0.94);
+  color: #FFF8EB;
+  border: 1px solid rgba(244, 185, 66, 0.35);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.32s var(--bc-ease-spring), opacity 0.24s ease;
+}
+.bc-dynamic-island.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+.bc-dynamic-island__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bc-motion-gold);
+  box-shadow: 0 0 8px var(--bc-motion-gold);
+}
+.bc-dynamic-island__text {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bc-dynamic-island__cta {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--bc-motion-gold);
+  color: var(--bc-motion-cocoa);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 0;
+}
+@media (max-width: 768px) {
+  .bc-dynamic-island {
+    display: inline-flex;
+  }
+}
+
+/* ── 8. Header Scroll Compact State ────────────────────────── */
 .bc-header.is-scrolled {
   box-shadow: 0 12px 32px rgba(23, 19, 16, 0.14);
   backdrop-filter: blur(12px);
 }
 
-/* ── 8. Motion Accessibility Control Pill ──────────────────── */
-.bc-motion-control {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+/* ── 9. Motion Accessibility Control Pill ──────────────────── */
 .bc-motion-btn {
   display: inline-flex;
   align-items: center;
@@ -284,8 +367,20 @@
   border-color: rgba(244, 185, 66, 0.55);
 }
 
-/* ── 9. Reduced Motion & Motion Off Overrides ─────────────── */
+/* ── 10. Quality Profiles & Reduced-Motion Overrides ───────── */
+html[data-bc-quality="performance"] .bc-particles-canvas {
+  display: none !important;
+}
+html[data-bc-quality="performance"] .bc-tray-slot.is-active .bc-tray-cookie img {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bc-entry-curtain,
+  .bc-particles-canvas,
+  .bc-dynamic-island {
+    transition: none !important;
+  }
   .bc-entry-curtain,
   .bc-particles-canvas {
     display: none !important;

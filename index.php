@@ -171,7 +171,7 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
           <?php foreach ($trayProducts as $ti => $tp): $tImg = bc_image_url($tp['image']); ?>
             <div class="bc-tray-slot <?= $ti === 0 ? 'is-active' : '' ?>">
               <button type="button" class="bc-tray-cookie" aria-label="Select <?= sanitize($tp['name']) ?>">
-                <img src="<?= $tImg ?>" data-hires="<?= $tImg ?>" onerror="this.src='assets/placeholder.svg'" alt="<?= sanitize($tp['name']) ?>">
+                <img src="<?= $tImg ?>" data-hires="<?= $tImg ?>" <?= $ti === 0 ? 'fetchpriority="high"' : ($ti > 1 ? 'loading="lazy"' : '') ?> decoding="async" onerror="this.src='assets/placeholder.svg'" alt="<?= sanitize($tp['name']) ?>">
               </button>
               <div class="bc-tray-burst" aria-hidden="true">
                 <span style="--bx:-62px;--by:-48px;">PURE BUTTER</span>
