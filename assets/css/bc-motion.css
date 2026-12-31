@@ -106,134 +106,7 @@
   to   { opacity: 1; transform: scaleX(1); }
 }
 
-/* ── 3. Custom Interactive Mouse Cursor (Desktop fine pointer) ─ */
-html.bc-custom-cursor,
-html.bc-custom-cursor body {
-  cursor: none;
-}
-html.bc-custom-cursor a,
-html.bc-custom-cursor button,
-html.bc-custom-cursor [role="button"],
-html.bc-custom-cursor label[for],
-html.bc-custom-cursor select {
-  cursor: none;
-}
-html.bc-custom-cursor input,
-html.bc-custom-cursor textarea,
-html.bc-custom-cursor [contenteditable="true"] {
-  cursor: text !important;
-}
-
-.bc-cursor-dot,
-.bc-cursor-ring {
-  position: fixed;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  z-index: 99999;
-  opacity: 0;
-  will-change: transform, opacity;
-  transition: opacity 0.2s ease;
-}
-.bc-cursor-dot {
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  margin-top: -4px;
-  border-radius: 50%;
-  background: var(--bc-motion-gold);
-  box-shadow: 0 0 12px rgba(244, 185, 66, 0.75);
-}
-.bc-cursor-ring {
-  width: 34px;
-  height: 34px;
-  margin-left: -17px;
-  margin-top: -17px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(244, 185, 66, 0.72);
-  background: radial-gradient(circle, rgba(244, 185, 66, 0.08) 0%, transparent 72%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    width 0.24s var(--bc-ease-out),
-    height 0.24s var(--bc-ease-out),
-    margin 0.24s var(--bc-ease-out),
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    opacity 0.2s ease;
-}
-.bc-cursor-label {
-  font-family: 'Poppins', system-ui, sans-serif;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #FFFFFF;
-  opacity: 0;
-  transform: scale(0.8);
-  transition: opacity 0.18s ease, transform 0.2s var(--bc-ease-out);
-  white-space: nowrap;
-}
-
-.bc-cursor-dot.is-active,
-.bc-cursor-ring.is-active {
-  opacity: 1;
-}
-.bc-cursor-dot.is-hidden,
-.bc-cursor-ring.is-hidden {
-  opacity: 0 !important;
-}
-.bc-cursor-ring.is-pointer {
-  width: 48px;
-  height: 48px;
-  margin-left: -24px;
-  margin-top: -24px;
-  border-color: var(--bc-motion-gold);
-  background: rgba(244, 185, 66, 0.14);
-}
-.bc-cursor-ring.is-view,
-.bc-cursor-ring.is-play {
-  width: 68px;
-  height: 68px;
-  margin-left: -34px;
-  margin-top: -34px;
-  border-color: rgba(255, 248, 235, 0.85);
-  background: rgba(50, 27, 20, 0.88);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 12px 30px rgba(23, 19, 16, 0.28);
-}
-.bc-cursor-ring.is-view .bc-cursor-label,
-.bc-cursor-ring.is-play .bc-cursor-label {
-  opacity: 1;
-  transform: scale(1);
-}
-.bc-cursor-ring.is-down {
-  border-width: 2.5px;
-  background: rgba(244, 185, 66, 0.25);
-}
-.bc-cursor-ring.is-light-surface {
-  border-color: rgba(185, 107, 50, 0.78);
-}
-
-.bc-cursor-ripple {
-  position: fixed;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  margin-top: -7px;
-  border-radius: 50%;
-  border: 1.5px solid var(--bc-motion-gold);
-  pointer-events: none;
-  z-index: 99998;
-  animation: bcCursorRipple 0.52s var(--bc-ease-out) forwards;
-}
-@keyframes bcCursorRipple {
-  from { opacity: 0.85; transform: scale(0.6); }
-  to   { opacity: 0; transform: scale(3.4); }
-}
-
-/* ── 4. Canvas Particle Overlay ────────────────────────────── */
+/* ── 3. Canvas Particle Overlay ────────────────────────────── */
 .bc-particles-canvas {
   position: fixed;
   inset: 0;
@@ -414,8 +287,6 @@ html.bc-custom-cursor [contenteditable="true"] {
 /* ── 9. Reduced Motion & Motion Off Overrides ─────────────── */
 @media (prefers-reduced-motion: reduce) {
   .bc-entry-curtain,
-  .bc-cursor-dot,
-  .bc-cursor-ring,
   .bc-particles-canvas {
     display: none !important;
   }
@@ -426,11 +297,7 @@ html.bc-custom-cursor [contenteditable="true"] {
 }
 
 html[data-bc-motion="reduced"] .bc-particles-canvas,
-html[data-bc-motion="reduced"] .bc-cursor-dot,
-html[data-bc-motion="reduced"] .bc-cursor-ring,
 html[data-bc-motion="off"] .bc-particles-canvas,
-html[data-bc-motion="off"] .bc-cursor-dot,
-html[data-bc-motion="off"] .bc-cursor-ring,
 html[data-bc-motion="off"] .bc-scroll-progress {
   display: none !important;
 }
