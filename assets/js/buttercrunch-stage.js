@@ -57,23 +57,38 @@
       });
     }
 
+    function triggerSwap(el) {
+      if (!el) return;
+      el.classList.remove('is-swapping');
+      void el.offsetWidth;
+      el.classList.add('is-swapping');
+    }
+
     function syncCopy(i) {
       const p = items[i];
       if (!p) return;
       if (idxEl) idxEl.textContent = `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
-      if (catEl) catEl.textContent = p.category || 'SIGNATURE BATCH';
+      if (catEl) { catEl.textContent = p.category || 'SIGNATURE BATCH'; triggerSwap(catEl); }
       if (titleEl) {
         const words = String(p.name || '').trim().split(/\s+/);
         const mid = Math.ceil(words.length / 2);
         const l1 = words.slice(0, mid).join(' ');
         const l2 = words.slice(mid).join(' ');
         titleEl.innerHTML = l2 ? `${escHtml(l1)}<span>${escHtml(l2)}</span>` : escHtml(l1);
+        triggerSwap(titleEl);
       }
-      if (descEl) descEl.textContent = p.short_desc || 'Handcrafted with pure creamery butter and rich couverture chocolate.';
-      if (priceEl) priceEl.textContent = `₹${Number(p.price || 0).toFixed(0)}`;
+      if (descEl) { descEl.textContent = p.short_desc || 'Handcrafted with pure creamery butter and rich couverture chocolate.'; triggerSwap(descEl); }
+      if (priceEl) { priceEl.textContent = `₹${Number(p.price || 0).toFixed(0)}`; triggerSwap(priceEl); }
       if (viewBtn) viewBtn.dataset.pid = p.id;
       if (addBtn) addBtn.dataset.pid = p.id;
-      dots.forEach((d, k) => d.classList.toggle('is-active', k === i));
+      dots.forEach((d, k) => {
+        d.classList.toggle('is-active', k === i);
+        d.classList.remove('is-progressing');
+        if (k === i) {
+          void d.offsetWidth;
+          d.classList.add('is-progressing');
+        }
+      });
     }
 
     function goTo(i) {
@@ -83,6 +98,92 @@
       positionSlots(angle);
       syncCopy(current);
       wheel.classList.remove('is-burst');
+      resetAutoTimer();
+    }
+
+    /* Autoplay Controller (6s cadence, full pause rules) */
+    const AUTO_MS = 6000;
+    const playBtn = hero.querySelector('[data-tray-play]');
+    let userPaused = false;
+    let isHovering = false;
+    let isFocused = false;
+    let isQuickViewOpen = false;
+    let isInView = true;
+    let autoTimer = null;
+
+    function motionAllowsAuto() {
+      if (reducedMotion) return false;
+      if (window.bcMotion && !window.bcMotion.isFull()) return false;
+      return true;
+    }
+
+    function canAutoAdvance() {
+      return n > 1 && !userPaused && !isHovering && !isFocused && !isQuickViewOpen && isInView && !document.hidden && motionAllowsAuto();
+    }
+
+    function updatePlayUi() {
+      if (playBtn) {
+        playBtn.setAttribute('aria-pressed', String(userPaused));
+        playBtn.setAttribute('aria-label', userPaused ? 'Resume auto-rotation' : 'Pause auto-rotation');
+        const ic = playBtn.querySelector('i');
+        if (ic) ic.className = userPaused ? 'fas fa-play' : 'fas fa-pause';
+      }
+      dots.forEach((d, k) => {
+        d.classList.toggle('is-progressing', k === current && canAutoAdvance());
+      });
+    }
+
+    function resetAutoTimer() {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      updatePlayUi();
+      if (canAutoAdvance()) {
+        autoTimer = setInterval(() => {
+          if (canAutoAdvance()) goTo(current + 1);
+        }, AUTO_MS);
+      }
+    }
+
+    playBtn?.addEventListener('click', () => {
+      userPaused = !userPaused;
+      resetAutoTimer();
+    });
+
+    hero.addEventListener('mouseenter', () => { isHovering = true; resetAutoTimer(); });
+    hero.addEventListener('mouseleave', () => { isHovering = false; hero.style.setProperty('--mx', '0px'); hero.style.setProperty('--my', '0px'); resetAutoTimer(); });
+    hero.addEventListener('focusin', () => { isFocused = true; resetAutoTimer(); });
+    hero.addEventListener('focusout', (e) => {
+      if (!hero.contains(e.relatedTarget)) { isFocused = false; resetAutoTimer(); }
+    });
+    hero.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(current + 1); }
+    });
+
+    // Subtle pointer parallax via CSS variables (keeps slot rotation intact)
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      hero.addEventListener('mousemove', (e) => {
+        if (!motionAllowsAuto()) return;
+        const rect = hero.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 14;
+        const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 10;
+        hero.style.setProperty('--mx', nx.toFixed(1) + 'px');
+        hero.style.setProperty('--my', ny.toFixed(1) + 'px');
+      }, { passive: true });
+    }
+
+    document.addEventListener('visibilitychange', resetAutoTimer);
+    window.addEventListener('bc:quickview-open', () => { isQuickViewOpen = true; resetAutoTimer(); });
+    window.addEventListener('bc:quickview-close', () => { isQuickViewOpen = false; resetAutoTimer(); });
+    window.addEventListener('bc:motion-change', resetAutoTimer);
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          isInView = en.isIntersecting;
+          resetAutoTimer();
+        });
+      }, { threshold: 0.15 }).observe(hero);
     }
 
     slots.forEach((slot, i) => {

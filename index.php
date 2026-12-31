@@ -160,6 +160,7 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
             <?php endforeach; ?>
           </div>
           <button type="button" class="bc-tray-arrow" data-tray-next aria-label="Next cookie">→</button>
+          <button type="button" class="bc-tray-playbtn" data-tray-play aria-label="Pause auto-rotation" aria-pressed="false" title="Pause / Play rotation"><i class="fas fa-pause"></i></button>
         </div>
         <div class="bc-tray-hint">DRAG THE TRAY · TAP A COOKIE TO EXPLORE</div>
       </div>

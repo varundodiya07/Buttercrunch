@@ -80,7 +80,13 @@ if ($tickerAnnouncement !== '' && !str_starts_with($tickerAnnouncement, 'Free fr
 
     <div class="bc-footer-bottom">
       <span>© <?= date('Y') ?> <?= SITE_NAME ?> Bakery. All rights reserved.</span>
-      <span>Prices in INR (₹) · Timezone IST (Asia/Kolkata)</span>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <button type="button" class="bc-motion-btn" data-bc-motion-toggle>
+          <i class="fas fa-sparkles"></i>
+          <span data-bc-motion-label>Motion: Full</span>
+        </button>
+        <span>Prices in INR (₹) · Timezone IST (Asia/Kolkata)</span>
+      </div>
     </div>
   </div>
 </footer>
@@ -203,9 +209,15 @@ if ($tickerAnnouncement !== '' && !str_starts_with($tickerAnnouncement, 'Free fr
 <button type="button" id="bcBackToTop" class="bc-backtop" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
 <script src="assets/js/buttercrunch.js?v=6.0"></script>
+<script src="assets/js/bc-motion.js?v=1.0" defer></script>
+<script src="assets/js/bc-cursor.js?v=1.0" defer></script>
+<script src="assets/js/bc-particles.js?v=1.0" defer></script>
+<script src="assets/js/bc-interactions.js?v=1.0" defer></script>
 <?php if ($activePage === 'index'): ?>
-<script src="assets/js/buttercrunch-stage.js?v=6.0" defer></script>
+<script src="assets/js/buttercrunch-stage.js?v=6.1" defer></script>
 <?php endif; ?>
 </body>
 </html>

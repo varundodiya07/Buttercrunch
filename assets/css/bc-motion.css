@@ -1,0 +1,446 @@
+/* ============================================================
+   ButterCrunch — Centralized Motion & Interactive Experience
+   ============================================================ */
+
+:root {
+  --bc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --bc-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --bc-ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --bc-motion-gold: #F4B942;
+  --bc-motion-caramel: #B96B32;
+  --bc-motion-crimson: #5D1220;
+  --bc-motion-cocoa: #321B14;
+  --bc-motion-cream: #FFF8EB;
+}
+
+/* Smooth anchor scrolling without hijacking wheel physics */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-bc-motion="off"]):not([data-bc-motion="reduced"]) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ── 1. Top Scroll Progress Indicator ───────────────────────── */
+.bc-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: 9998;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--bc-motion-gold), #ffd875, var(--bc-motion-caramel));
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.bc-scroll-progress.is-visible {
+  opacity: 1;
+}
+
+/* ── 2. First-Visit Branded Entry Curtain (non-blocking) ───── */
+.bc-entry-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 42%, #4a1520 0%, #2b0b12 65%, #17080b 100%);
+  color: var(--bc-motion-cream);
+  pointer-events: none;
+  will-change: transform, opacity, clip-path;
+}
+.bc-entry-curtain__inner {
+  text-align: center;
+  padding: 24px;
+  max-width: 420px;
+}
+.bc-entry-curtain__badge {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffd97a, var(--bc-motion-gold) 62%, var(--bc-motion-caramel) 100%);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 18px 44px rgba(244, 185, 66, 0.32);
+  color: var(--bc-motion-cocoa);
+  font-size: 28px;
+  animation: bcCurtainPop 0.55s var(--bc-ease-spring) both;
+}
+.bc-entry-curtain__title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  letter-spacing: -0.02em;
+  color: #FFF8EB;
+  margin: 0 0 10px;
+  animation: bcCurtainFadeUp 0.5s 0.08s var(--bc-ease-out) both;
+}
+.bc-entry-curtain__line {
+  width: 140px;
+  height: 2px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--bc-motion-gold), transparent);
+  transform-origin: center;
+  animation: bcCurtainLine 0.55s 0.14s var(--bc-ease-out) both;
+}
+.bc-entry-curtain.is-leaving {
+  opacity: 0;
+  transform: translateY(-16px) scale(1.02);
+  transition: opacity 0.42s var(--bc-ease-out), transform 0.48s var(--bc-ease-out);
+}
+@keyframes bcCurtainPop {
+  from { opacity: 0; transform: scale(0.7) rotate(-14deg); }
+  to   { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes bcCurtainFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes bcCurtainLine {
+  from { opacity: 0; transform: scaleX(0); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+
+/* ── 3. Custom Interactive Mouse Cursor (Desktop fine pointer) ─ */
+html.bc-custom-cursor,
+html.bc-custom-cursor body {
+  cursor: none;
+}
+html.bc-custom-cursor a,
+html.bc-custom-cursor button,
+html.bc-custom-cursor [role="button"],
+html.bc-custom-cursor label[for],
+html.bc-custom-cursor select {
+  cursor: none;
+}
+html.bc-custom-cursor input,
+html.bc-custom-cursor textarea,
+html.bc-custom-cursor [contenteditable="true"] {
+  cursor: text !important;
+}
+
+.bc-cursor-dot,
+.bc-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 99999;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease;
+}
+.bc-cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--bc-motion-gold);
+  box-shadow: 0 0 12px rgba(244, 185, 66, 0.75);
+}
+.bc-cursor-ring {
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(244, 185, 66, 0.72);
+  background: radial-gradient(circle, rgba(244, 185, 66, 0.08) 0%, transparent 72%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    width 0.24s var(--bc-ease-out),
+    height 0.24s var(--bc-ease-out),
+    margin 0.24s var(--bc-ease-out),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    opacity 0.2s ease;
+}
+.bc-cursor-label {
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.18s ease, transform 0.2s var(--bc-ease-out);
+  white-space: nowrap;
+}
+
+.bc-cursor-dot.is-active,
+.bc-cursor-ring.is-active {
+  opacity: 1;
+}
+.bc-cursor-dot.is-hidden,
+.bc-cursor-ring.is-hidden {
+  opacity: 0 !important;
+}
+.bc-cursor-ring.is-pointer {
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  margin-top: -24px;
+  border-color: var(--bc-motion-gold);
+  background: rgba(244, 185, 66, 0.14);
+}
+.bc-cursor-ring.is-view,
+.bc-cursor-ring.is-drag,
+.bc-cursor-ring.is-play {
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  margin-top: -34px;
+  border-color: rgba(255, 248, 235, 0.85);
+  background: rgba(50, 27, 20, 0.88);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 12px 30px rgba(23, 19, 16, 0.28);
+}
+.bc-cursor-ring.is-view .bc-cursor-label,
+.bc-cursor-ring.is-drag .bc-cursor-label,
+.bc-cursor-ring.is-play .bc-cursor-label {
+  opacity: 1;
+  transform: scale(1);
+}
+.bc-cursor-ring.is-down {
+  border-width: 2.5px;
+  background: rgba(244, 185, 66, 0.25);
+}
+.bc-cursor-ring.is-light-surface {
+  border-color: rgba(185, 107, 50, 0.78);
+}
+
+.bc-cursor-ripple {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bc-motion-gold);
+  pointer-events: none;
+  z-index: 99998;
+  animation: bcCursorRipple 0.52s var(--bc-ease-out) forwards;
+}
+@keyframes bcCursorRipple {
+  from { opacity: 0.85; transform: scale(0.6); }
+  to   { opacity: 0; transform: scale(3.4); }
+}
+
+/* ── 4. Canvas Particle Overlay ────────────────────────────── */
+.bc-particles-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* ── 5. Hero Tray Auto-Play, Float & Independent Parallax ──── */
+.bc-tray-cookie img {
+  transform: translate3d(var(--mx, 0px), calc(var(--my, 0px) + var(--float-y, 0px)), 0);
+  transition: transform 0.35s var(--bc-ease-out), filter 0.35s ease;
+  will-change: transform;
+}
+.bc-tray-slot.is-active .bc-tray-cookie img {
+  animation: bcCookieFloat 4.6s ease-in-out infinite;
+}
+@keyframes bcCookieFloat {
+  0%, 100% { --float-y: 0px; }
+  50%      { --float-y: -8px; }
+}
+
+/* Progressive active dot indicator */
+.bc-tray-dot {
+  position: relative;
+  overflow: hidden;
+}
+.bc-tray-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bc-motion-gold);
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+.bc-tray-dot.is-active.is-progressing::after {
+  animation: bcDotProgress var(--bc-tray-interval, 6000ms) linear forwards;
+}
+@keyframes bcDotProgress {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* Hero Play / Pause Toggle Button */
+.bc-tray-playbtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 248, 235, 0.35);
+  background: rgba(23, 19, 16, 0.38);
+  color: #FFF8EB;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  backdrop-filter: blur(8px);
+  transition: transform 0.2s var(--bc-ease-spring), background-color 0.2s ease, border-color 0.2s ease;
+}
+.bc-tray-playbtn:hover {
+  transform: scale(1.08);
+  background: rgba(244, 185, 66, 0.24);
+  border-color: var(--bc-motion-gold);
+}
+
+/* Hero content swap micro-transition */
+[data-tray-title].is-swapping,
+[data-tray-desc].is-swapping,
+[data-tray-cat].is-swapping,
+[data-tray-price].is-swapping {
+  animation: bcHeroTextSwap 0.38s var(--bc-ease-out);
+}
+@keyframes bcHeroTextSwap {
+  from { opacity: 0.25; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── 6. Product Cards, Magnetic Buttons & 3D Tilt ──────────── */
+.bc-tilt-ready {
+  transform-style: preserve-3d;
+  transition: transform 0.28s var(--bc-ease-out), box-shadow 0.28s var(--bc-ease-out);
+  will-change: transform;
+}
+.bc-tilt-ready.is-tilting {
+  transform: perspective(900px) rotateX(var(--bc-rx, 0deg)) rotateY(var(--bc-ry, 0deg)) translateY(-4px);
+}
+.bc-tilt-ready .bc-card-media img,
+.bc-tilt-ready .bc-bundle-media img {
+  transition: transform 0.45s var(--bc-ease-out);
+}
+.bc-tilt-ready:hover .bc-card-media img,
+.bc-tilt-ready:hover .bc-bundle-media img {
+  transform: scale(1.06);
+}
+
+/* Flying image to cart */
+.bc-fly-item {
+  position: fixed;
+  z-index: 99990;
+  pointer-events: none;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 18px 40px rgba(50, 27, 20, 0.35);
+  border: 2px solid var(--bc-motion-gold);
+  will-change: transform, opacity;
+}
+
+.bc-bag-bump {
+  animation: bcBagBump 0.48s var(--bc-ease-spring);
+}
+@keyframes bcBagBump {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.26) rotate(-8deg); }
+  70%  { transform: scale(0.92) rotate(4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.bc-heart-pop {
+  animation: bcHeartPop 0.44s var(--bc-ease-spring);
+}
+@keyframes bcHeartPop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.36); }
+  75%  { transform: scale(0.88); }
+  100% { transform: scale(1); }
+}
+
+/* Form validation subtle shake */
+.bc-form-shake {
+  animation: bcFormShake 0.38s var(--bc-ease-out);
+}
+@keyframes bcFormShake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-6px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+  88% { transform: translateX(2px); }
+}
+
+/* Quick View dialog smooth reveal */
+#bcQuickViewModal .modal-dialog {
+  transition: transform 0.32s var(--bc-ease-out), opacity 0.28s ease;
+}
+
+/* ── 7. Header Scroll Compact State ────────────────────────── */
+.bc-header.is-scrolled {
+  box-shadow: 0 12px 32px rgba(23, 19, 16, 0.14);
+  backdrop-filter: blur(12px);
+}
+
+/* ── 8. Motion Accessibility Control Pill ──────────────────── */
+.bc-motion-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bc-motion-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 248, 235, 0.22);
+  background: rgba(255, 248, 235, 0.08);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.bc-motion-btn:hover {
+  background: rgba(244, 185, 66, 0.18);
+  border-color: rgba(244, 185, 66, 0.55);
+}
+
+/* ── 9. Reduced Motion & Motion Off Overrides ─────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .bc-entry-curtain,
+  .bc-cursor-dot,
+  .bc-cursor-ring,
+  .bc-particles-canvas {
+    display: none !important;
+  }
+  .bc-tray-slot.is-active .bc-tray-cookie img,
+  .bc-tray-dot.is-active.is-progressing::after {
+    animation: none !important;
+  }
+}
+
+html[data-bc-motion="reduced"] .bc-particles-canvas,
+html[data-bc-motion="reduced"] .bc-cursor-dot,
+html[data-bc-motion="reduced"] .bc-cursor-ring,
+html[data-bc-motion="off"] .bc-particles-canvas,
+html[data-bc-motion="off"] .bc-cursor-dot,
+html[data-bc-motion="off"] .bc-cursor-ring,
+html[data-bc-motion="off"] .bc-scroll-progress {
+  display: none !important;
+}
+
+html[data-bc-motion="off"] *,
+html[data-bc-motion="off"] *::before,
+html[data-bc-motion="off"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}

@@ -449,6 +449,7 @@
       const data = await res.json();
       if (data.status === 'success') {
         document.querySelectorAll('.cart-count-badge, .bc-bag-count').forEach(el => { el.textContent = data.cart_count; });
+        window.bcMotionEvents?.onCartAdded?.(btnEl);
         window.bcToast(data.message || 'Added to your bag!');
         if (openDrawer && document.getElementById('bcMiniCartDrawer')) {
           window.bcOpenMiniCart();
@@ -520,6 +521,7 @@
           if (icon) icon.className = data.saved ? 'fas fa-heart' : 'far fa-heart';
         });
         document.querySelectorAll('.bc-wish-count').forEach(el => { el.textContent = data.wishlist_count; });
+        window.bcMotionEvents?.onWishlistToggled?.(btn, !!data.saved);
         window.bcToast(data.saved ? 'Saved to your wishlist!' : 'Removed from wishlist.');
       } else {
         window.bcToast(data.message || 'Could not update wishlist.', 'error');
@@ -538,6 +540,11 @@
     if (!dlg || !body) { location.href = `product-details.php?id=${productId}`; return; }
     body.innerHTML = '<div class="bc-skeleton" style="height:260px;"></div>';
     dlg.showModal();
+    window.bcMotionEvents?.onQuickViewOpen?.();
+    if (!dlg.dataset.bcMotionBound) {
+      dlg.dataset.bcMotionBound = '1';
+      dlg.addEventListener('close', () => window.bcMotionEvents?.onQuickViewClose?.());
+    }
     try {
       const res = await fetch(`ajax-handler.php?action=quick_view&id=${productId}`);
       const data = await res.json();
