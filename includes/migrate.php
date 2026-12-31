@@ -3,7 +3,7 @@
  * ButterCrunch Backward-Compatible Automatic Database Migration Engine
  */
 if (!defined('BC_MIGRATED_VERSION')) {
-    define('BC_MIGRATED_VERSION', 8);
+    define('BC_MIGRATED_VERSION', 9);
 }
 
 function bc_col_exists(PDO $pdo, string $table, string $column): bool {
@@ -30,7 +30,10 @@ function bc_run_migrations(PDO $pdo): void {
         }
         $pdo->exec("CREATE TABLE IF NOT EXISTS `bc_versions` (`version` INT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $current = (int)($pdo->query("SELECT COALESCE(MAX(version), 0) FROM bc_versions")->fetchColumn() ?: 0);
-        if ($current >= BC_MIGRATED_VERSION) {
+        $needsAuthSchema = ($current < 9)
+            || !bc_col_exists($pdo, 'admins', 'session_timeout_minutes')
+            || !bc_col_exists($pdo, 'users', 'terms_accepted_at');
+        if (!$needsAuthSchema && $current >= BC_MIGRATED_VERSION) {
             if (session_status() === PHP_SESSION_ACTIVE) {
                 $_SESSION['bc_schema_ok'] = BC_MIGRATED_VERSION;
             }
@@ -254,7 +257,7 @@ function bc_run_migrations(PDO $pdo): void {
             if (!$sql) throw new RuntimeException('Missing payment migration');
             $pdo->exec($sql);
         }
-        if ($current < 8) {
+        if ($current < 9 || !bc_col_exists($pdo, 'admins', 'session_timeout_minutes') || !bc_col_exists($pdo, 'users', 'terms_accepted_at')) {
             $v8Statements = [
                 "CREATE TABLE IF NOT EXISTS `bc_customer_remember_tokens` (
                     `id` BIGINT AUTO_INCREMENT PRIMARY KEY,

@@ -7,8 +7,8 @@
   1. **Email & Password** (`Argon2id` / `PASSWORD_DEFAULT`, rate-limited, brute-force tracked)
   2. **Continue with Google** (Official OAuth 2.0 + OIDC Authorization Code Flow with `state`, `nonce`, and `S256` PKCE)
 
-## 2. Database Migration (`v8`)
-Automatic migration runs via `includes/migrate.php` (`BC_MIGRATED_VERSION = 8`) or manually from `database/migrations_v8.sql`:
+## 2. Database Migration (`v9`)
+Automatic migration runs via `includes/migrate.php` (`BC_MIGRATED_VERSION = 9`) or manually from `database/migrations_v9_tidb.sql`:
 - New tables:
   - `bc_customer_remember_tokens`
   - `bc_admin_identities` (`UNIQUE (provider, provider_subject)`, `UNIQUE (admin_id, provider)`)
