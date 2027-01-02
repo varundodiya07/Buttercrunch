@@ -203,13 +203,21 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
           </div>
         </div>
 
-        <!-- Middle: Category Tabs + Cookie Rows -->
+        <!-- Middle: Pick Your Plate + Customise Tabs + Rows -->
         <div>
-          <span class="bc-eyebrow">CUSTOM CURATION</span>
-          <h2 class="bc-section-title">BUILD YOUR<br>COOKIE BOX</h2>
-          <div class="bc-box-tabs" role="tablist" aria-label="Cookie categories">
-            <button type="button" class="bc-box-tab is-active" data-box-tab="all">ALL COOKIES</button>
-            <?php foreach (array_slice($categories, 0, 5) as $cat): ?>
+          <span class="bc-eyebrow">CUSTOMISE YOUR PLATE</span>
+          <h2 class="bc-section-title">PICK YOUR PLATE</h2>
+          <div class="bc-plate-sizes" role="group" aria-label="Pick your plate size">
+            <button type="button" class="bc-plate-size-btn" data-plate-size="2" data-plate-label="Quarter">Quarter (2)</button>
+            <button type="button" class="bc-plate-size-btn is-active" data-plate-size="4" data-plate-label="Half">Half (4)</button>
+            <button type="button" class="bc-plate-size-btn" data-plate-size="6" data-plate-label="Whole">Whole (6)</button>
+          </div>
+          <div class="bc-box-tabs" role="tablist" aria-label="Customise with cookies, sides, drinks and sauces">
+            <button type="button" class="bc-box-tab is-active" data-box-tab="all">ALL ITEMS</button>
+            <button type="button" class="bc-box-tab" data-box-kw="side,crumb,mini,bite,brownie">SIDES</button>
+            <button type="button" class="bc-box-tab" data-box-kw="drink,coffee,milk,shake,latte,cocoa">DRINKS</button>
+            <button type="button" class="bc-box-tab" data-box-kw="sauce,dip,ganache,caramel,spread">SAUCES</button>
+            <?php foreach (array_slice($categories, 0, 3) as $cat): ?>
               <button type="button" class="bc-box-tab" data-box-tab="<?= (int)$cat['id'] ?>"><?= sanitize(strtoupper($cat['name'])) ?></button>
             <?php endforeach; ?>
           </div>
@@ -257,7 +265,7 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
               <span class="bc-receipt-total-val" id="bcBoxTotal">₹0</span>
             </div>
             <button type="button" id="bcBoxCheckoutBtn" class="bc-btn bc-btn-gold w-100 justify-content-between" disabled>
-              <span>CHECK OUT MY BOX</span>
+              <span>PACK IN KRAFT BOX</span>
               <span class="bc-cta-arrow" aria-hidden="true">→</span>
             </button>
           </div>

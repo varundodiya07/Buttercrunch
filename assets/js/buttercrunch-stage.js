@@ -249,6 +249,40 @@
       [24, 65], [25, 36], [50, 50], [38, 44], [62, 56]
     ];
     const box = new Map();
+    const sizeBtns = [...sec.querySelectorAll('.bc-plate-size-btn')];
+    let plateCapacity = 4;
+    let plateLabel = 'Half';
+
+    function flyItemToPlate(sourceImg) {
+      if (!sourceImg || reducedMotion || (window.bcMotion && window.bcMotion.isOff())) return;
+      const from = sourceImg.getBoundingClientRect();
+      const to = tray.getBoundingClientRect();
+      if (from.width <= 0 || to.width <= 0) return;
+
+      const flyer = document.createElement('img');
+      flyer.src = sourceImg.currentSrc || sourceImg.src;
+      flyer.className = 'bc-fly-item';
+      flyer.alt = '';
+      const sz = 46;
+      flyer.style.width = sz + 'px';
+      flyer.style.height = sz + 'px';
+      flyer.style.left = (from.left + from.width / 2 - sz / 2) + 'px';
+      flyer.style.top = (from.top + from.height / 2 - sz / 2) + 'px';
+      document.body.appendChild(flyer);
+
+      const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+      const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+      if (typeof flyer.animate === 'function') {
+        const anim = flyer.animate([
+          { transform: 'translate3d(0,0,0) scale(1)', opacity: 0.95 },
+          { transform: `translate3d(${dx * 0.5}px,${dy * 0.5 - 32}px,0) scale(0.92)`, opacity: 0.95 },
+          { transform: `translate3d(${dx}px,${dy}px,0) scale(0.75)`, opacity: 0.15 }
+        ], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        anim.onfinish = () => flyer.remove();
+      } else {
+        flyer.remove();
+      }
+    }
 
     function renderBox() {
       tray.querySelectorAll('.bc-box-spot').forEach(n => n.remove());
@@ -277,20 +311,46 @@
       });
 
       if (emptyMsg) emptyMsg.style.display = count ? 'none' : 'grid';
-      receiptBody.innerHTML = lines.length ? lines.join('') : '<p class="small text-muted m-0 py-2">Tap + on any cookie to drop it onto your tray.</p>';
+      receiptBody.innerHTML = lines.length ? lines.join('') : '<p class="small text-muted m-0 py-2">Tap + on any item to place it onto your plate.</p>';
       if (totalEl) totalEl.textContent = `₹${total.toFixed(0)}`;
-      if (countEl) countEl.textContent = `${count} ${count === 1 ? 'ITEM' : 'ITEMS'}`;
+      if (countEl) countEl.textContent = `${plateLabel.toUpperCase()} PLATE · ${count} / ${plateCapacity}`;
       if (checkoutBtn) checkoutBtn.disabled = count === 0;
     }
+
+    sizeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        sizeBtns.forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        plateCapacity = Number(btn.dataset.plateSize || 4);
+        plateLabel = btn.dataset.plateLabel || 'Half';
+        renderBox();
+      });
+    });
 
     tabs.forEach(tab => {
       tab.addEventListener('click', () => {
         tabs.forEach(t => t.classList.remove('is-active'));
         tab.classList.add('is-active');
-        const cat = tab.dataset.boxTab || 'all';
+        const cat = tab.dataset.boxTab || '';
+        const kw = tab.dataset.boxKw || '';
+        const kwList = kw ? kw.split(',') : [];
+        let matched = 0;
         rows.forEach(r => {
-          r.style.display = (cat === 'all' || r.dataset.boxCat === cat) ? 'flex' : 'none';
+          let show = false;
+          if (cat === 'all') show = true;
+          else if (kwList.length) {
+            const name = (r.dataset.name || '').toLowerCase();
+            show = kwList.some(k => name.includes(k));
+          } else {
+            show = r.dataset.boxCat === cat;
+          }
+          if (show) matched++;
+          r.style.display = show ? 'flex' : 'none';
         });
+        // If custom tab has no keyword matches in DB yet, keep all real items visible cleanly
+        if (kwList.length && matched === 0) {
+          rows.forEach(r => { r.style.display = 'flex'; });
+        }
       });
     });
 
@@ -300,6 +360,7 @@
         const name = row.dataset.name || 'Cookie';
         const price = Number(row.dataset.price || 0);
         const img = row.dataset.img || 'assets/placeholder.svg';
+        flyItemToPlate(row.querySelector('img'));
         const existing = box.get(id);
         if (existing) existing.qty += 1;
         else box.set(id, { id, name, price, img, qty: 1, spotIdx: box.size });
@@ -320,11 +381,56 @@
 
     clearBtn?.addEventListener('click', () => { box.clear(); renderBox(); });
 
+    function flyKraftBoxToBag() {
+      const bag = document.querySelector('.bc-bag-btn, .bc-dynamic-island, .bc-bag-count');
+      if (!bag || reducedMotion) return Promise.resolve();
+      const from = tray.getBoundingClientRect();
+      const to = bag.getBoundingClientRect();
+      if (from.width <= 0 || to.width <= 0) return Promise.resolve();
+
+      const k = document.createElement('div');
+      k.className = 'bc-fly-kraft';
+      k.innerHTML = '<i class="fas fa-box"></i>';
+      k.style.width = '54px';
+      k.style.height = '54px';
+      k.style.left = (from.left + from.width / 2 - 27) + 'px';
+      k.style.top = (from.top + from.height / 2 - 27) + 'px';
+      document.body.appendChild(k);
+
+      const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+      const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+      return new Promise((resolve) => {
+        if (typeof k.animate === 'function') {
+          const anim = k.animate([
+            { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 },
+            { transform: `translate3d(${dx * 0.5}px,${dy * 0.5 - 40}px,0) scale(0.8)`, opacity: 0.95 },
+            { transform: `translate3d(${dx}px,${dy}px,0) scale(0.3)`, opacity: 0.15 }
+          ], { duration: 540, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          anim.onfinish = () => {
+            k.remove();
+            bag.classList.remove('bc-bag-bump');
+            void bag.offsetWidth;
+            bag.classList.add('bc-bag-bump');
+            resolve();
+          };
+        } else {
+          k.remove();
+          resolve();
+        }
+      });
+    }
+
     checkoutBtn?.addEventListener('click', async () => {
       if (!box.size) return;
       checkoutBtn.disabled = true;
       const orig = checkoutBtn.innerHTML;
-      checkoutBtn.textContent = 'SAVING BOX…';
+      checkoutBtn.textContent = 'PACKING IN KRAFT BOX…';
+
+      const kraft = document.createElement('div');
+      kraft.className = 'bc-kraft-pack';
+      kraft.innerHTML = '<div class="bc-kraft-pack__lid"></div><span class="bc-kraft-pack__label">Packing in a kraft box…</span>';
+      tray.appendChild(kraft);
+
       const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
       try {
         for (const item of box.values()) {
@@ -335,9 +441,17 @@
           fd.append('csrf_token', csrf);
           await fetch('ajax-handler.php', { method: 'POST', body: fd });
         }
+        await new Promise(r => setTimeout(r, reducedMotion ? 0 : 620));
+        kraft.remove();
+        await flyKraftBoxToBag();
         if (typeof window.bcRefreshMiniCart === 'function') await window.bcRefreshMiniCart();
-        window.location.href = 'checkout.php';
+        if (typeof window.bcToast === 'function') window.bcToast('Added to bag — Packed in kraft box');
+        checkoutBtn.textContent = 'ADDED TO BAG ✓';
+        setTimeout(() => {
+          window.location.href = 'checkout.php';
+        }, 480);
       } catch {
+        kraft.remove();
         checkoutBtn.disabled = false;
         checkoutBtn.innerHTML = orig;
       }
