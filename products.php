@@ -78,7 +78,7 @@ $rows = bcq("SELECT p.*, c.name AS category_name, c.slug AS category_slug,
       <p>Filter by flavour, pack size, dietary preference, or price — updated live without page reloads.</p>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <span id="bcCatalogCount" class="badge rounded-pill px-3 py-2" style="background:rgba(255,255,255,0.16);color:#FFD329;font-size:12.5px;"><?= $totalCount ?> products found</span>
+      <span id="bcCatalogCount" class="badge rounded-pill px-3 py-2 bc-banner-count"><?= $totalCount ?> products found</span>
       <button type="button" class="bc-btn bc-btn-gold bc-btn-sm d-lg-none" data-bs-toggle="collapse" data-bs-target="#bcFilterCol">
         <i class="fas fa-sliders"></i> Filters
       </button>
@@ -198,7 +198,7 @@ $rows = bcq("SELECT p.*, c.name AS category_name, c.slug AS category_slug,
       <div class="bc-panel py-3 px-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div class="d-flex flex-wrap gap-2">
           <a href="products.php" class="bc-chip-link <?= !$cat && empty($_GET['best_seller']) && empty($_GET['sale']) ? 'is-active' : '' ?>" style="padding:6px 14px;font-size:12.5px;">All</a>
-          <?php foreach (array_slice($categories, 0, 5) as $c): ?>
+          <?php foreach ($categories as $c): ?>
             <a href="products.php?category=<?= urlencode($c['slug']) ?>" class="bc-chip-link <?= $cat === $c['slug'] ? 'is-active' : '' ?>" style="padding:6px 14px;font-size:12.5px;"><?= sanitize($c['name']) ?></a>
           <?php endforeach; ?>
         </div>

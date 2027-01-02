@@ -42,24 +42,25 @@ $pageDescription = $pageDescription ?? 'ButterCrunch Artisan Bakery — Handcraf
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= sanitize($pageTitle) ?></title>
   <meta name="description" content="<?= sanitize($pageDescription) ?>">
-  <meta name="theme-color" content="#F2F2F2">
+  <meta name="theme-color" content="#482013">
   <meta name="csrf-token" content="<?= get_csrf_token() ?>">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
-  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/buttercrunch.css?v=6.3">
-  <link rel="stylesheet" href="assets/css/bc-motion.css?v=3.0">
-  <link rel="stylesheet" href="assets/css/bc-bw-theme.css?v=1.0">
+  <link rel="stylesheet" href="assets/css/buttercrunch.css?v=7.0">
+  <link rel="stylesheet" href="assets/css/bc-motion.css?v=4.0">
   <?php if (!empty($extraHeadHtml)) echo $extraHeadHtml; ?>
 </head>
 <body class="shop <?= $shopPage === 'index' ? 'is-home' : 'is-inner' ?>">
+<script>try{var _m=localStorage.getItem('shopMode');if(_m==='dark'||(_m===null&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.body.classList.add('bc-dark','cocoa');}}catch(e){}</script>
+<a href="#bcMainContent" class="bc-skip-link">Skip to main content</a>
 
-<!-- Floating Crimson Pill Navigation -->
+<!-- Floating Warm Ivory Navigation -->
 <header class="bc-header">
   <div class="bc-wrap bc-header-shell">
     <div class="bc-float-nav">
@@ -189,11 +190,11 @@ $pageDescription = $pageDescription ?? 'ButterCrunch Artisan Bakery — Handcraf
           <a href="login.php" class="bc-action-btn" aria-label="Sign In" title="Sign In"><i class="far fa-user"></i></a>
         <?php endif; ?>
 
-        <!-- Primary Yellow Pill CTA + Bag Counter -->
+        <!-- Primary Bag Pill CTA -->
         <button type="button" class="bc-nav-cta-yellow" onclick="bcOpenMiniCart()" aria-label="Open shopping bag">
-          <span class="bc-cart-label">ORDER COOKIES</span>
+          <i class="fas fa-bag-shopping" aria-hidden="true"></i>
+          <span class="bc-cart-label">Bag</span>
           <span class="bc-bag-count cart-count-badge"><?= (int)$cart_details['total_count'] ?></span>
-          <span class="bc-cta-arrow" aria-hidden="true">→</span>
         </button>
       </div>
     </div>

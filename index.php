@@ -52,15 +52,26 @@ if ($ovenPosterUrl === 'assets/placeholder.svg' && !empty($allProducts[0]['image
 $ovenBundles = array_slice(array_values(array_filter($allProducts, fn($p) => !empty($p['featured']) || !empty($p['best_seller']))), 0, 4);
 if (count($ovenBundles) < 4) $ovenBundles = array_slice($allProducts, 0, 4);
 
-// 9 Real Photographic Strips for Inside Our Bakery
+// 9 Real Photographic Strips for Inside Our Bakery (distinct captions, no duplicate titles)
 $stripPool = [];
+$seenStripImgs = [];
+$galleryLabels = ['Oven Texture', 'Hand-Finished', 'Golden Edge', 'Fresh Batch', 'Artisan Crumb', 'Small-Batch Bake'];
+$gIdx = 0;
 foreach ($allProducts as $p) {
-    $stripPool[] = ['img' => bc_image_url($p['image']), 'title' => $p['name'], 'sub' => $p['category_name'] ?: 'SMALL BATCH', 'href' => 'product-details.php?id=' . (int)$p['id']];
+    $primaryUrl = bc_image_url($p['image']);
+    if (!isset($seenStripImgs[$primaryUrl])) {
+        $seenStripImgs[$primaryUrl] = true;
+        $stripPool[] = ['img' => $primaryUrl, 'title' => $p['name'], 'sub' => $p['category_name'] ?: 'SMALL BATCH', 'href' => 'product-details.php?id=' . (int)$p['id']];
+    }
     $gal = json_decode((string)($p['gallery'] ?? ''), true);
     if (is_array($gal)) {
         foreach ($gal as $g) {
-            if (count($stripPool) >= 12) break;
-            $stripPool[] = ['img' => bc_image_url($g), 'title' => $p['name'], 'sub' => ($p['weight'] ?: 'FRESH BAKED'), 'href' => 'product-details.php?id=' . (int)$p['id']];
+            if (count($stripPool) >= 9) break;
+            $gUrl = bc_image_url($g);
+            if ($gUrl === 'assets/placeholder.svg' || isset($seenStripImgs[$gUrl]) || bc_is_video_file($g)) continue;
+            $seenStripImgs[$gUrl] = true;
+            $label = $galleryLabels[$gIdx++ % count($galleryLabels)];
+            $stripPool[] = ['img' => $gUrl, 'title' => $p['name'] . ' · ' . $label, 'sub' => ($p['weight'] ?: 'FRESH BAKED'), 'href' => 'product-details.php?id=' . (int)$p['id']];
         }
     }
     if (count($stripPool) >= 9) break;
@@ -88,9 +99,11 @@ foreach ($activeCoupons as $ci => $cp) {
 }
 foreach ($banners as $bn) {
     if (bc_is_video_file($bn['image'])) continue;
+    $bnWords = preg_split('/\s+/', trim((string)$bn['title'])) ?: [];
+    $bnShort = strtoupper(implode(' ', array_slice($bnWords, 0, 3)));
     $offerSlides[] = [
         'eyebrow' => $bn['badge_text'] ?: 'LIMITED BATCH',
-        'title_1' => mb_strimwidth(strtoupper($bn['title']), 0, 24, ''),
+        'title_1' => $bnShort !== '' ? $bnShort : 'LIMITED BATCH',
         'title_2' => 'BAKED FRESH',
         'sub' => $bn['subtitle'] ?: 'Crafted daily with pure creamery butter.',
         'badge' => 'FRESH DROP',
@@ -122,7 +135,7 @@ $wipeRightImg = isset($allProducts[0]) ? bc_image_url($allProducts[0]['image']) 
 $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_title', 'FRESH DROP · DISPATCH TODAY') : 'BAKING TODAY · DISPATCH ACROSS INDIA';
 ?>
 
-<main>
+<main id="bcMainContent">
   <!-- 1. SIGNATURE HERO: ROTATING COOKIE TASTING TRAY -->
   <?php if (bc_section_visible('hero') && $trayProducts): ?>
   <section id="hero-tray" class="bc-tray-hero" aria-label="Featured Cookie Tasting Tray">
@@ -189,6 +202,30 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
   </section>
   <?php endif; ?>
 
+  <?php if ($categories): ?>
+  <!-- SHOP BY CATEGORY (Real DB Categories) -->
+  <section class="bc-cat-strip" aria-label="Shop by Category">
+    <div class="bc-wrap">
+      <div class="bc-section-head mb-4">
+        <div>
+          <span class="bc-eyebrow">OUR COLLECTION</span>
+          <h2 class="bc-section-title">Shop by <span class="bc-italic-accent">category</span></h2>
+        </div>
+        <a href="products.php" class="bc-section-link">Browse All Cookies →</a>
+      </div>
+      <div class="bc-cat-grid">
+        <?php foreach ($categories as $cat): ?>
+          <a href="products.php?category=<?= urlencode($cat['slug']) ?>" class="bc-cat-tile">
+            <img loading="lazy" decoding="async" src="<?= bc_image_url($cat['image']) ?>" alt="<?= sanitize($cat['name']) ?>">
+            <strong><?= sanitize($cat['name']) ?></strong>
+            <span><?= (int)$cat['product_count'] ?> <?= (int)$cat['product_count'] === 1 ? 'cookie' : 'cookies' ?></span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    </div>
+  </section>
+  <?php endif; ?>
+
   <!-- 2. BUILD YOUR COOKIE BOX -->
   <?php if ($allProducts): ?>
   <section id="build-box" class="bc-box-section">
@@ -203,14 +240,14 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
           </div>
         </div>
 
-        <!-- Middle: Pick Your Plate + Customise Tabs + Rows -->
+        <!-- Middle: Box Size + Customise Tabs + Rows -->
         <div>
-          <span class="bc-eyebrow">CUSTOMISE YOUR PLATE</span>
-          <h2 class="bc-section-title">PICK YOUR PLATE</h2>
-          <div class="bc-plate-sizes" role="group" aria-label="Pick your plate size">
-            <button type="button" class="bc-plate-size-btn" data-plate-size="2" data-plate-label="Quarter">Quarter (2)</button>
-            <button type="button" class="bc-plate-size-btn is-active" data-plate-size="4" data-plate-label="Half">Half (4)</button>
-            <button type="button" class="bc-plate-size-btn" data-plate-size="6" data-plate-label="Whole">Whole (6)</button>
+          <span class="bc-eyebrow">CUSTOM CURATION</span>
+          <h2 class="bc-section-title">Build Your <span class="bc-italic-accent">Cookie Box</span></h2>
+          <div class="bc-plate-sizes" role="group" aria-label="Choose box size">
+            <button type="button" class="bc-plate-size-btn" data-plate-size="2" data-plate-label="Quarter Box">Quarter Box (2)</button>
+            <button type="button" class="bc-plate-size-btn is-active" data-plate-size="4" data-plate-label="Half Box">Half Box (4)</button>
+            <button type="button" class="bc-plate-size-btn" data-plate-size="6" data-plate-label="Whole Box">Whole Box (6)</button>
           </div>
           <div class="bc-box-tabs" role="tablist" aria-label="Customise with cookies, sides, drinks and sauces">
             <button type="button" class="bc-box-tab is-active" data-box-tab="all">ALL ITEMS</button>
@@ -328,7 +365,7 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
                 <?php if ($saved > 0): ?>
                   <span class="bc-save-badge">Save ₹<?= number_format($saved, 0) ?></span>
                 <?php else: ?>
-                  <button type="button" class="bc-btn-add" onclick="bcAddToCart(<?= (int)$bp['id'] ?>, 1, this)">+ Add</button>
+                  <button type="button" class="bc-btn-add" onclick="bcAddToCart(<?= (int)$bp['id'] ?>, 1, 0, this)">+ Add</button>
                 <?php endif; ?>
               </div>
             </div>
@@ -370,8 +407,8 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
     <div class="bc-reel-sticky">
       <div class="bc-jelly-wrap" aria-hidden="true">
         <svg class="bc-jelly-svg" viewBox="0 0 1200 68" preserveAspectRatio="none">
-          <path id="bcJellyPath" d="M 0,34 Q 150,20 300,34 T 600,34 T 900,34 T 1200,34" fill="none" stroke="#6E071B" stroke-width="46" stroke-linecap="round"></path>
-          <text fill="#FFFFFF" font-family="Archivo, sans-serif" font-size="15" font-weight="800" letter-spacing="4" dy="5">
+          <path id="bcJellyPath" d="M 0,34 Q 150,20 300,34 T 600,34 T 900,34 T 1200,34" fill="none" stroke="#482013" stroke-width="46" stroke-linecap="round"></path>
+          <text fill="#FFC453" font-family="Manrope, sans-serif" font-size="14" font-weight="800" letter-spacing="4" dy="5">
             <textPath id="bcJellyTextPath" href="#bcJellyPath" startOffset="0">
               <?php
               $ribbonNames = array_map(fn($rp) => strtoupper($rp['name']), $reelProducts);
@@ -383,7 +420,7 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
       </div>
 
       <h2 class="bc-reel-bg-title">
-        <span class="bc-type-word">WILDLY</span>DELICIOUS.
+        <span class="bc-type-word">Freshly</span> Delicious.
       </h2>
 
       <div class="bc-reel-track">
@@ -531,13 +568,13 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
       <img loading="lazy" src="<?= $wipeLeftImg ?>" alt="Crafted cookie dough" class="bc-wipe-layer bc-wipe-left">
       <div class="bc-wipe-scrim"></div>
       <div class="bc-wipe-overlay">
-        <h2>TWO STAGES.<span>ONE OBSESSION.</span></h2>
+        <h2>Two stages. <span>One obsession.</span></h2>
         <p class="small mb-3" style="color:rgba(255,248,238,0.88);">Slow-rested butter dough meets golden-edge oven perfection.</p>
-        <a href="#build-box" class="bc-btn bc-btn-gold">ORDER A BOX →</a>
+        <a href="#build-box" class="bc-btn bc-btn-gold">Order a Box →</a>
       </div>
       <div class="bc-wipe-labels">
-        <div><small>01 DOUGH</small><strong>CHILLED</strong></div>
-        <div class="text-end"><small>02 BAKE</small><strong>GOLDEN</strong></div>
+        <div><small class="d-block">01 DOUGH</small><strong>CHILLED</strong></div>
+        <div class="text-end"><small class="d-block">02 BAKE</small><strong>GOLDEN</strong></div>
       </div>
       <div class="bc-wipe-divider">
         <button type="button" class="bc-wipe-handle" role="slider" aria-label="Compare dough and baked cookie" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50">↔</button>
@@ -589,10 +626,10 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
   <?php if (bc_section_visible('newsletter')): ?>
   <section class="bc-section pt-2">
     <div class="bc-wrap">
-      <div class="bc-panel d-flex flex-wrap align-items-center justify-content-between gap-3" style="background:linear-gradient(135deg,#FFF3E0,#FBE6C7);">
+      <div class="bc-newsletter-band d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div>
           <span class="bc-eyebrow">FRESH DROP ALERTS</span>
-          <h3 class="bc-display m-0" style="font-size:28px;color:var(--bc-crimson);">GET FIRST ACCESS TO LIMITED BATCHES</h3>
+          <h3 class="bc-display m-0" style="font-size:clamp(22px,3vw,30px);">Get first access to <span class="bc-italic-accent">limited batches</span></h3>
         </div>
         <form id="bcNewsletterForm" class="d-flex gap-2 flex-wrap" style="flex:1;max-width:460px;">
           <input type="email" name="email" class="form-control rounded-pill" placeholder="Enter your email address…" required>

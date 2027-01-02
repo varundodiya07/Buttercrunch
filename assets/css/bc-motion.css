@@ -1,10 +1,10 @@
 /* ============================================================
-   ButterCrunch — Calm Black & White Motion System (v3.0)
+   ButterCrunch — Centralized Warm Luxury Motion Layer (v4.0)
    ============================================================ */
 
 :root {
   --bc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --bc-ease-spring: cubic-bezier(0.25, 1, 0.5, 1);
+  --bc-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --bc-dur-instant: 120ms;
   --bc-dur-btn: 180ms;
   --bc-dur-card: 260ms;
@@ -17,183 +17,143 @@
   }
 }
 
-/* Subtle Top Scroll Progress Bar */
+/* Warm Butter-Gold Scroll Progress Indicator */
 .bc-scroll-progress {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
-  height: 2px;
+  height: 3px;
   z-index: 9998;
   pointer-events: none;
-  background: #111111;
+  background: linear-gradient(90deg, #482013, #FFC453, #B7682D);
   transform-origin: left center;
   transform: scaleX(0);
   opacity: 0;
   transition: opacity 0.25s ease;
 }
 .bc-scroll-progress.is-visible {
-  opacity: 0.75;
+  opacity: 1;
 }
 
-/* Progressive active dot bar */
-.bc-tray-dot {
-  position: relative;
-  overflow: hidden;
-}
-.bc-tray-dot::after {
-  content: "";
-  position: absolute;
+/* Non-blocking First-Visit Entry Curtain */
+.bc-entry-curtain {
+  position: fixed;
   inset: 0;
-  background: #111111;
-  border-radius: inherit;
-  transform-origin: left center;
-  transform: scaleX(0);
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 42%, #632D1B 0%, #482013 58%, #2A120B 100%);
+  color: #FFF8EB;
   pointer-events: none;
+}
+.bc-entry-curtain__inner { text-align: center; padding: 24px; max-width: 420px; }
+.bc-entry-curtain__badge {
+  width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 50%;
+  background: linear-gradient(135deg, #FFE4A8, #FFC453 60%, #F4AB30 100%);
+  display: grid; place-items: center; color: #2A120B; font-size: 28px;
+  box-shadow: 0 18px 42px rgba(255, 196, 83, 0.3);
+  animation: bcCurtainPop 0.5s var(--bc-ease-spring) both;
+}
+.bc-entry-curtain__title {
+  font-family: 'Fraunces', Georgia, serif; font-weight: 700;
+  font-size: clamp(1.8rem, 4vw, 2.5rem); color: #FFF8EB; margin: 0 0 10px;
+  animation: bcCurtainUp 0.46s 0.08s var(--bc-ease-out) both;
+}
+.bc-entry-curtain__line {
+  width: 140px; height: 2px; margin: 0 auto; border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #FFC453, transparent);
+  animation: bcCurtainLine 0.5s 0.14s var(--bc-ease-out) both;
+}
+.bc-entry-curtain.is-leaving { opacity: 0; transform: translateY(-14px); transition: opacity 0.38s var(--bc-ease-out), transform 0.42s var(--bc-ease-out); }
+@keyframes bcCurtainPop { from { opacity: 0; transform: scale(0.72) rotate(-12deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes bcCurtainUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes bcCurtainLine { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+
+/* Independent Cookie Float & Parallax */
+.bc-tray-cookie img {
+  transform: translate3d(var(--mx, 0px), calc(var(--my, 0px) + var(--float-y, 0px)), 0);
+  transition: transform 0.36s var(--bc-ease-out);
+}
+.bc-tray-slot.is-active .bc-tray-cookie img { animation: bcCookieFloat 4.8s ease-in-out infinite; }
+@keyframes bcCookieFloat { 0%, 100% { --float-y: 0px; } 50% { --float-y: -7px; } }
+
+/* Progressive dot bar */
+.bc-tray-dot { position: relative; overflow: hidden; }
+.bc-tray-dot::after {
+  content: ""; position: absolute; inset: 0;
+  background: #FFC453; border-radius: inherit;
+  transform-origin: left center; transform: scaleX(0); pointer-events: none;
 }
 .bc-tray-dot.is-active.is-progressing::after {
   animation: bcDotProgress var(--bc-tray-interval, 6000ms) linear forwards;
 }
-@keyframes bcDotProgress {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
-}
+@keyframes bcDotProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* Calm Hero Text Swap */
 [data-tray-title].is-swapping,
 [data-tray-desc].is-swapping,
 [data-tray-cat].is-swapping,
-[data-tray-price].is-swapping {
-  animation: bcCalmFadeUp 0.36s var(--bc-ease-out);
-}
-@keyframes bcCalmFadeUp {
-  from { opacity: 0.35; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
+[data-tray-price].is-swapping { animation: bcSwapUp 0.36s var(--bc-ease-out); }
+@keyframes bcSwapUp { from { opacity: 0.3; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Subtle 3D Card Tilt (High Quality + Desktop fine pointer) */
+.bc-tilt-ready { transform-style: preserve-3d; }
+.bc-tilt-ready.is-tilting {
+  transform: perspective(900px) rotateX(var(--bc-rx, 0deg)) rotateY(var(--bc-ry, 0deg)) translateY(-4px);
 }
 
-/* Flying Item onto White Plate & Kraft Box into Bag */
-.bc-fly-item {
-  position: fixed;
-  z-index: 99990;
-  pointer-events: none;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
-  border: 2px solid #FFFFFF;
-  will-change: transform, opacity;
+/* Kraft Box Packing Overlay */
+.bc-kraft-pack {
+  position: absolute; inset: 14%; border-radius: 22px;
+  background: linear-gradient(145deg, #D5B285 0%, #B78B5E 100%);
+  border: 1.5px solid #8C6239; box-shadow: 0 22px 48px rgba(42, 18, 11, 0.28);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  color: #2A120B; z-index: 6; animation: bcKraftIn 0.4s var(--bc-ease-out) both;
 }
-.bc-fly-kraft {
-  position: fixed;
-  z-index: 99991;
-  pointer-events: none;
-  border-radius: 14px;
-  background: linear-gradient(145deg, #D2B48C, #B8926A);
-  border: 1px solid #9D7954;
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.25);
-  display: grid;
-  place-items: center;
-  color: #2A1E12;
-  font-size: 16px;
-  will-change: transform, opacity;
-}
+.bc-kraft-pack__lid { width: 68%; height: 12px; border-radius: 6px; background: #9B6E43; animation: bcKraftLid 0.5s var(--bc-ease-out) both; }
+.bc-kraft-pack__label { font-size: 12px; font-weight: 700; background: #FFFDF8; color: #3C1C12; padding: 6px 14px; border-radius: 999px; box-shadow: 0 4px 12px rgba(42, 18, 11, 0.14); }
+@keyframes bcKraftIn { from { opacity: 0; transform: scale(1.14); } to { opacity: 1; transform: scale(1); } }
+@keyframes bcKraftLid { from { transform: translateY(-22px) scaleX(0.92); opacity: 0; } to { transform: translateY(0) scaleX(1); opacity: 1; } }
 
-.bc-bag-bump {
-  animation: bcBagCalm 0.42s var(--bc-ease-out);
-}
-@keyframes bcBagCalm {
-  0%   { transform: scale(1); }
-  40%  { transform: scale(1.16); }
-  100% { transform: scale(1); }
-}
+/* Flying Item & Kraft Box into Bag */
+.bc-fly-item { position: fixed; z-index: 99990; pointer-events: none; border-radius: 50%; object-fit: cover; box-shadow: 0 14px 32px rgba(72, 32, 19, 0.28); border: 2px solid #FFC453; }
+.bc-fly-kraft { position: fixed; z-index: 99991; pointer-events: none; border-radius: 14px; background: linear-gradient(145deg, #D5B285, #B78B5E); border: 1.5px solid #8C6239; box-shadow: 0 16px 34px rgba(42, 18, 11, 0.28); display: grid; place-items: center; color: #2A120B; font-size: 18px; }
+.bc-bag-bump { animation: bcBagBump 0.44s var(--bc-ease-spring); }
+@keyframes bcBagBump { 0% { transform: scale(1); } 38% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.bc-heart-pop { animation: bcHeartBurst 0.38s var(--bc-ease-spring); }
+@keyframes bcHeartBurst { 0% { transform: scale(1); } 45% { transform: scale(1.28); } 100% { transform: scale(1); } }
+.bc-form-shake { animation: bcFormShake 0.36s var(--bc-ease-out); }
+@keyframes bcFormShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 55% { transform: translateX(5px); } 80% { transform: translateX(-2px); } }
 
-.bc-heart-pop {
-  animation: bcHeartCalm 0.36s var(--bc-ease-out);
-}
-@keyframes bcHeartCalm {
-  0%   { transform: scale(1); }
-  45%  { transform: scale(1.24); }
-  100% { transform: scale(1); }
-}
-
-/* Quick View Sheet on Mobile */
-@media (max-width: 640px) {
-  #bcQuickViewModal {
-    margin: auto 0 0 0;
-    max-width: 100%;
-    width: 100%;
-    max-height: 88dvh;
-    border-radius: 24px 24px 0 0;
-    padding-bottom: env(safe-area-inset-bottom, 12px);
-  }
-}
-
-/* Dynamic Island B&W Bag Pill on Mobile */
+/* Dynamic Island Warm Chocolate Bag Pill (Mobile) */
 .bc-dynamic-island {
-  position: fixed;
-  left: 50%;
-  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-  transform: translate3d(-50%, 18px, 0) scale(0.95);
-  z-index: 990;
-  display: none;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px 8px 12px;
-  border-radius: 999px;
-  background: #111111;
-  color: #FFFFFF;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
-  opacity: 0;
-  pointer-events: none;
+  position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  transform: translate3d(-50%, 18px, 0) scale(0.95); z-index: 990;
+  display: none; align-items: center; gap: 10px; padding: 8px 10px 8px 14px;
+  border-radius: 999px; background: #2A120B; color: #FFF8EB;
+  border: 1px solid rgba(255, 196, 83, 0.45);
+  box-shadow: 0 14px 34px rgba(42, 18, 11, 0.32);
+  opacity: 0; pointer-events: none;
   transition: transform 0.3s var(--bc-ease-out), opacity 0.24s ease;
 }
-.bc-dynamic-island.is-visible {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate3d(-50%, 0, 0) scale(1);
-}
-.bc-dynamic-island__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #FFFFFF;
-}
-.bc-dynamic-island__text {
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.bc-dynamic-island__cta {
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: #FFFFFF;
-  color: #111111;
-  font-size: 11px;
-  font-weight: 600;
-  border: 0;
-}
-@media (max-width: 768px) {
-  .bc-dynamic-island {
-    display: inline-flex;
-  }
-}
+.bc-dynamic-island.is-visible { opacity: 1; pointer-events: auto; transform: translate3d(-50%, 0, 0) scale(1); }
+.bc-dynamic-island__dot { width: 8px; height: 8px; border-radius: 50%; background: #FFC453; }
+.bc-dynamic-island__text { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.bc-dynamic-island__cta { padding: 5px 12px; border-radius: 999px; background: #FFC453; color: #2A120B; font-size: 11px; font-weight: 800; border: 0; }
+@media (max-width: 768px) { .bc-dynamic-island { display: inline-flex; } }
 
 .bc-motion-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.08);
-  color: inherit;
-  font-size: 12px;
-  font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border-radius: 999px; border: 1px solid rgba(255, 228, 168, 0.28);
+  background: rgba(255, 248, 235, 0.08); color: #FFF3D9; font-size: 12px; font-weight: 600;
 }
+.bc-motion-btn:hover { background: rgba(255, 196, 83, 0.2); border-color: #FFC453; }
 
-html[data-bc-motion="off"] *,
-html[data-bc-motion="off"] *::before,
-html[data-bc-motion="off"] *::after {
-  animation-duration: 0.001ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.001ms !important;
+@media (prefers-reduced-motion: reduce) {
+  .bc-entry-curtain { display: none !important; }
+  .bc-tray-slot.is-active .bc-tray-cookie img, .bc-tray-dot.is-active.is-progressing::after { animation: none !important; }
+}
+html[data-bc-motion="off"] *, html[data-bc-motion="off"] *::before, html[data-bc-motion="off"] *::after {
+  animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important;
 }

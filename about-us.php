@@ -4,9 +4,9 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <main class="bc-wrap bc-section">
-  <div class="bc-panel" style="background:linear-gradient(135deg,#8C0F25 0%,#5A0817 100%);color:#FFF8EE;border-color:#FFD329;">
-    <span class="bc-eyebrow" style="color:#FFD329;">OUR ARTISAN BAKERY</span>
-    <h1 class="bc-display text-white display-4 mb-2">EVERY BITE, PURE DELIGHT.</h1>
+  <div class="bc-panel" style="background:var(--bc-grad-choco);color:#FFF8EB;border-color:rgba(255,196,83,0.35);">
+    <span class="bc-eyebrow" style="background:rgba(255,196,83,0.16);color:#FFC453;border-color:rgba(255,196,83,0.35);">OUR ARTISAN BAKERY</span>
+    <h1 class="bc-display text-white display-4 mb-2">Every bite, <span style="color:#FFC453;font-style:italic;">pure delight.</span></h1>
     <p class="mb-0" style="color:#DFCBB5;max-width:640px;">
       <?= SITE_NAME ?> began with a clear conviction: butter biscuits should taste like they were baked fresh in a patisserie kitchen—with real cultured butter, unhurried oven warmth, and honest ingredients.
     </p>

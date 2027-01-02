@@ -50,8 +50,8 @@ require_once __DIR__ . '/includes/header.php';
 
   <div class="row g-4">
     <div class="col-lg-5">
-      <div class="bc-panel h-100 mb-0" style="background:linear-gradient(135deg,#8C0F25 0%,#5A0817 100%);color:#FFF8EE;">
-        <h3 class="bc-display mb-4" style="color:#FFD329;font-size:30px;">BAKERY DETAILS</h3>
+      <div class="bc-panel h-100 mb-0" style="background:var(--bc-grad-choco);color:#FFF8EB;border-color:rgba(255,196,83,0.28);">
+        <h3 class="bc-display mb-4" style="color:#FFC453;font-size:30px;">Bakery Details</h3>
         <div class="mb-3">
           <strong class="d-block text-warning small">MAIN BAKERY</strong>
           <span class="small"><?= sanitize(bc_setting('bakery_address', 'Amrutkunj & Opera Place Society, Surat, Gujarat 394190')) ?></span>

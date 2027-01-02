@@ -39,8 +39,8 @@
       var rect = activeCard.getBoundingClientRect();
       var x = (e.clientX - rect.left) / Math.max(1, rect.width);
       var y = (e.clientY - rect.top) / Math.max(1, rect.height);
-      var rx = (0.5 - y) * 6;
-      var ry = (x - 0.5) * 6;
+      var rx = (0.5 - y) * 4.5;
+      var ry = (x - 0.5) * 4.5;
       activeCard.style.setProperty('--bc-rx', rx.toFixed(2) + 'deg');
       activeCard.style.setProperty('--bc-ry', ry.toFixed(2) + 'deg');
     }, { passive: true });
@@ -56,6 +56,7 @@
   /* ── 2. Flying Product Image to Bag (after backend success) ── */
   function findVisibleBagTarget() {
     var candidates = [
+      document.querySelector('.bc-nav-cta-yellow'),
       document.querySelector('.bc-bag-btn'),
       document.querySelector('.bc-dynamic-island'),
       document.querySelector('.bc-mobile-dock .cart-count-badge'),

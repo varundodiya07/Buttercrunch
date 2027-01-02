@@ -211,11 +211,11 @@ if ($tickerAnnouncement !== '' && !str_starts_with($tickerAnnouncement, 'Free fr
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-<script src="assets/js/buttercrunch.js?v=6.0"></script>
-<script src="assets/js/bc-motion.js?v=3.0" defer></script>
-<script src="assets/js/bc-interactions.js?v=3.0" defer></script>
+<script src="assets/js/buttercrunch.js?v=6.2"></script>
+<script src="assets/js/bc-motion.js?v=4.0" defer></script>
+<script src="assets/js/bc-interactions.js?v=4.0" defer></script>
 <?php if ($activePage === 'index'): ?>
-<script src="assets/js/buttercrunch-stage.js?v=6.1" defer></script>
+<script src="assets/js/buttercrunch-stage.js?v=6.2" defer></script>
 <?php endif; ?>
 </body>
 </html>

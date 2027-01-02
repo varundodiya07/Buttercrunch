@@ -43,9 +43,9 @@
     function positionSlots(rotDeg) {
       const wheelW = wheel.clientWidth || 320;
       const isStacked = window.innerWidth <= 1060;
-      const slotSize = Math.round(clamp(wheelW * 0.22, 62, 184));
+      const slotSize = Math.round(clamp(wheelW * 0.21, 56, 122));
       wheel.style.setProperty('--slot-size', slotSize + 'px');
-      const radius = wheelW * (isStacked ? 0.335 : 0.355);
+      const radius = wheelW * 0.34;
       const focusBase = isStacked ? -90 : 180;
 
       slots.forEach((slot, i) => {
@@ -356,6 +356,14 @@
 
     rows.forEach(row => {
       row.querySelector('.bc-box-add-btn')?.addEventListener('click', () => {
+        let currentCount = 0;
+        box.forEach(it => { currentCount += it.qty; });
+        if (currentCount >= plateCapacity) {
+          if (typeof window.bcToast === 'function') {
+            window.bcToast(`${plateLabel} holds ${plateCapacity} cookies. Switch to a larger box or remove one.`, 'error');
+          }
+          return;
+        }
         const id = Number(row.dataset.id);
         const name = row.dataset.name || 'Cookie';
         const price = Number(row.dataset.price || 0);
