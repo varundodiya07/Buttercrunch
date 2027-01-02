@@ -1251,7 +1251,22 @@ body.shop.bc-dark .bc-dock-link.is-active { background: var(--bc-dark-gold); col
   .bc-auth-perks { display: none; }
 }
 
-@media (max-width: 768px) {
+/* Real Customer Reviews & Why ButterCrunch Strip */
+.bc-reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 18px; }
+.bc-review-card { display: flex; flex-direction: column; padding: 22px; border-radius: var(--bc-radius-md); background: var(--bc-background); border: 1px solid var(--bc-border-light); box-shadow: var(--bc-shadow-sm); }
+.bc-why-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.bc-why-card { padding: 22px 20px; border-radius: var(--bc-radius-md); background: var(--bc-surface); border: 1px solid var(--bc-border-light); box-shadow: var(--bc-shadow-sm); }
+.bc-why-card i { font-size: 22px; color: var(--bc-caramel); margin-bottom: 10px; display: block; }
+body.shop.bc-dark .bc-why-card i { color: var(--bc-dark-gold); }
+.bc-why-card h3 { font-size: 17px; font-weight: 700; margin: 0 0 6px; }
+.bc-why-card p { font-size: 13.5px; color: var(--bc-text-muted); margin: 0; }
+
+@media (max-width: 1060px) {
+  .bc-why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Match Bootstrap 5 md breakpoint (767.98px) so search is NEVER hidden at exactly 768px */
+@media (max-width: 767.98px) {
   body.shop { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   body.shop.has-pdp-sticky { padding-bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
 
@@ -1315,6 +1330,7 @@ body.shop.bc-dark .bc-dock-link.is-active { background: var(--bc-dark-gold); col
 }
 
 @media (max-width: 480px) {
+  .bc-why-grid { grid-template-columns: minmax(0, 1fr); }
   .bc-float-nav { padding: 5px 7px; gap: 5px; }
   .bc-burger, .bc-action-btn { width: 34px; height: 34px; font-size: 13px; }
   .bc-logo-mark { width: 26px; height: 26px; }

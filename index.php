@@ -15,8 +15,14 @@ $categories = array_values(array_filter($megaCats ?? [], fn($c) => (int)($c['pro
 $banners = bcq("SELECT * FROM bc_banners WHERE is_active=1 ORDER BY sort_order ASC, id ASC")->fetchAll(PDO::FETCH_ASSOC);
 $activeCoupons = bcq("SELECT * FROM coupons WHERE status='active' AND expiry_date>=CURRENT_DATE ORDER BY discount_percentage DESC LIMIT 6")->fetchAll(PDO::FETCH_ASSOC);
 
-// Hero tray items (up to 8 real products)
-$trayProducts = array_slice($allProducts, 0, 8);
+// Hero tray items (prefer valid real products with existing images, exclude obvious "test" records)
+$heroCandidates = array_values(array_filter($allProducts, function ($p) {
+    $name = strtolower(trim((string)($p['name'] ?? '')));
+    if ($name === '' || $name === 'test' || str_starts_with($name, 'test ')) return false;
+    return bc_image_url($p['image'] ?? '') !== 'assets/placeholder.svg';
+}));
+if (!$heroCandidates) $heroCandidates = $allProducts;
+$trayProducts = array_slice($heroCandidates, 0, 8);
 $trayJson = [];
 foreach ($trayProducts as $tp) {
     $effPrice = (!empty($tp['discount_price']) && $tp['discount_price'] > 0 && $tp['discount_price'] < $tp['price'])
@@ -48,16 +54,28 @@ if ($ovenPosterUrl === 'assets/placeholder.svg' && !empty($allProducts[0]['image
     $ovenPosterUrl = bc_image_url($allProducts[0]['image']);
 }
 
-// Bundle / Featured 4 cards for Fresh From the Oven
-$ovenBundles = array_slice(array_values(array_filter($allProducts, fn($p) => !empty($p['featured']) || !empty($p['best_seller']))), 0, 4);
+// Bundle / Featured 4 cards for Fresh From the Oven (prefer valid imaged non-test products)
+$ovenPool = array_values(array_filter($heroCandidates, fn($p) => !empty($p['featured']) || !empty($p['best_seller'])));
+$ovenBundles = array_slice($ovenPool ?: $heroCandidates, 0, 4);
 if (count($ovenBundles) < 4) $ovenBundles = array_slice($allProducts, 0, 4);
+
+// Real Approved Customer Reviews (never fabricate!)
+$approvedReviews = [];
+try {
+    $approvedReviews = bcq("SELECT r.rating, r.comment, r.created_at, u.name AS author, p.id AS product_id, p.name AS product_name
+                            FROM reviews r
+                            JOIN products p ON p.id = r.product_id
+                            LEFT JOIN users u ON u.id = r.user_id
+                            WHERE r.status = 'approved'
+                            ORDER BY r.id DESC LIMIT 6")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {}
 
 // 9 Real Photographic Strips for Inside Our Bakery (distinct captions, no duplicate titles)
 $stripPool = [];
 $seenStripImgs = [];
 $galleryLabels = ['Oven Texture', 'Hand-Finished', 'Golden Edge', 'Fresh Batch', 'Artisan Crumb', 'Small-Batch Bake'];
 $gIdx = 0;
-foreach ($allProducts as $p) {
+foreach ($heroCandidates as $p) {
     $primaryUrl = bc_image_url($p['image']);
     if (!isset($seenStripImgs[$primaryUrl])) {
         $seenStripImgs[$primaryUrl] = true;
@@ -78,8 +96,8 @@ foreach ($allProducts as $p) {
 }
 $bakeryStrips = array_slice($stripPool, 0, 9);
 
-// Cookie Drop Reel (up to 8 real products)
-$reelProducts = array_slice($allProducts, 0, 8);
+// Cookie Drop Reel (up to 8 real valid products)
+$reelProducts = array_slice($heroCandidates, 0, 8);
 $tilts = ['-2.2deg', '1.8deg', '-1.4deg', '2.3deg', '-1.8deg', '1.5deg', '-2.4deg', '1.6deg'];
 
 // Offers slides from real active coupons + banners
@@ -90,7 +108,7 @@ foreach ($activeCoupons as $ci => $cp) {
         'eyebrow' => 'USE CODE: ' . strtoupper($cp['code']),
         'title_1' => 'FRESH BAKERY',
         'title_2' => (int)$cp['discount_percentage'] . '% OFF',
-        'sub' => 'Valid on orders ₹' . number_format((float)$cp['min_order_amount'], 0) . '+ · Until ' . date('d M Y', strtotime($cp['expiry_date'])),
+        'sub' => 'Valid on orders ' . bc_inr((float)$cp['min_order_amount']) . '+ · Until ' . date('d M Y', strtotime($cp['expiry_date'])),
         'badge' => 'SAVE ' . (int)$cp['discount_percentage'] . '%',
         'cta' => 'ORDER NOW',
         'link' => 'products.php?sale=1',
@@ -157,7 +175,7 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
         </h1>
         <p class="bc-tray-desc" data-tray-desc><?= sanitize($trayJson[0]['short_desc']) ?></p>
         <div class="bc-tray-price-row">
-          <span class="bc-tray-price" data-tray-price>₹<?= number_format($trayJson[0]['price'], 0) ?></span>
+          <span class="bc-tray-price" data-tray-price><?= bc_inr($trayJson[0]['price']) ?></span>
           <button type="button" class="bc-tray-view-btn" data-tray-view data-pid="<?= (int)$trayJson[0]['id'] ?>">
             VIEW THE COOKIE →
           </button>
@@ -245,17 +263,14 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
           <span class="bc-eyebrow">CUSTOM CURATION</span>
           <h2 class="bc-section-title">Build Your <span class="bc-italic-accent">Cookie Box</span></h2>
           <div class="bc-plate-sizes" role="group" aria-label="Choose box size">
-            <button type="button" class="bc-plate-size-btn" data-plate-size="2" data-plate-label="Quarter Box">Quarter Box (2)</button>
-            <button type="button" class="bc-plate-size-btn is-active" data-plate-size="4" data-plate-label="Half Box">Half Box (4)</button>
-            <button type="button" class="bc-plate-size-btn" data-plate-size="6" data-plate-label="Whole Box">Whole Box (6)</button>
+            <button type="button" class="bc-plate-size-btn" data-plate-size="2" data-plate-label="Mini Box">Mini Box (2)</button>
+            <button type="button" class="bc-plate-size-btn is-active" data-plate-size="4" data-plate-label="Classic Box">Classic Box (4)</button>
+            <button type="button" class="bc-plate-size-btn" data-plate-size="6" data-plate-label="Signature Box">Signature Box (6)</button>
           </div>
-          <div class="bc-box-tabs" role="tablist" aria-label="Customise with cookies, sides, drinks and sauces">
-            <button type="button" class="bc-box-tab is-active" data-box-tab="all">ALL ITEMS</button>
-            <button type="button" class="bc-box-tab" data-box-kw="side,crumb,mini,bite,brownie">SIDES</button>
-            <button type="button" class="bc-box-tab" data-box-kw="drink,coffee,milk,shake,latte,cocoa">DRINKS</button>
-            <button type="button" class="bc-box-tab" data-box-kw="sauce,dip,ganache,caramel,spread">SAUCES</button>
-            <?php foreach (array_slice($categories, 0, 3) as $cat): ?>
-              <button type="button" class="bc-box-tab" data-box-tab="<?= (int)$cat['id'] ?>"><?= sanitize(strtoupper($cat['name'])) ?></button>
+          <div class="bc-box-tabs" role="tablist" aria-label="Filter cookies by real category">
+            <button type="button" class="bc-box-tab is-active" data-box-tab="all">All Cookies</button>
+            <?php foreach ($categories as $cat): ?>
+              <button type="button" class="bc-box-tab" data-box-tab="<?= (int)$cat['id'] ?>"><?= sanitize($cat['name']) ?></button>
             <?php endforeach; ?>
           </div>
 
@@ -278,7 +293,7 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
                   <p><?= sanitize(mb_strimwidth(trim(strip_tags((string)$p['description'])), 0, 88, '…')) ?></p>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                  <span class="bc-box-row-price">₹<?= number_format($eff, 0) ?></span>
+                  <span class="bc-box-row-price"><?= bc_inr($eff) ?></span>
                   <button type="button" class="bc-box-add-btn" <?= !$inStock ? 'disabled title="Out of stock"' : '' ?> aria-label="Add <?= sanitize($p['name']) ?> to box">+</button>
                 </div>
               </div>
@@ -359,11 +374,11 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
               <p class="bc-bundle-sub"><?= sanitize($bp['category_name'] ?: 'Signature Bakery') ?></p>
               <div class="bc-bundle-foot">
                 <div>
-                  <?php if ($hasDisc): ?><small class="text-muted text-decoration-line-through me-1">₹<?= number_format((float)$bp['price'], 0) ?></small><?php endif; ?>
-                  <strong class="fs-5">₹<?= number_format($bPrice, 0) ?></strong>
+                  <?php if ($hasDisc): ?><small class="text-muted text-decoration-line-through me-1"><?= bc_inr((float)$bp['price']) ?></small><?php endif; ?>
+                  <strong class="fs-5"><?= bc_inr($bPrice) ?></strong>
                 </div>
                 <?php if ($saved > 0): ?>
-                  <span class="bc-save-badge">Save ₹<?= number_format($saved, 0) ?></span>
+                  <span class="bc-save-badge">Save <?= bc_inr($saved) ?></span>
                 <?php else: ?>
                   <button type="button" class="bc-btn-add" onclick="bcAddToCart(<?= (int)$bp['id'] ?>, 1, 0, this)">+ Add</button>
                 <?php endif; ?>
@@ -518,7 +533,7 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
                         <span class="veg-dot <?= empty($cp['is_eggless']) ? 'is-egg' : '' ?>"></span>
                         <a href="product-details.php?id=<?= (int)$cp['id'] ?>"><?= sanitize($cp['name']) ?></a>
                         <span class="bc-book-dots"></span>
-                        <span>₹<?= number_format($cpPrice, 0) ?></span>
+                        <span><?= bc_inr($cpPrice) ?></span>
                       </div>
                       <div class="bc-book-item-sub">
                         <span><?= sanitize($cp['weight'] ?: '250g') ?></span>
@@ -608,7 +623,7 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
                 <div class="bc-mood-detail">
                   <div class="d-flex justify-content-between fw-bold text-dark pt-2 mb-1">
                     <span><?= sanitize($mp['weight'] ?: '250g') ?></span>
-                    <span style="color:var(--bc-crimson);">₹<?= number_format($mPrice, 0) ?></span>
+                    <span style="color:var(--bc-accent);"><?= bc_inr($mPrice) ?></span>
                   </div>
                   <p class="mb-2"><?= sanitize(mb_strimwidth(trim(strip_tags((string)$mp['description'])), 0, 90, '…')) ?></p>
                   <a href="product-details.php?id=<?= (int)$mp['id'] ?>" class="small fw-bold" style="color:var(--bc-crimson);">View Cookie →</a>
@@ -621,6 +636,60 @@ $dispatchNotice = bc_setting('flash_sale_enabled') ? bc_setting('flash_sale_titl
     </div>
   </section>
   <?php endif; ?>
+
+  <?php if ($approvedReviews): ?>
+  <!-- REAL APPROVED CUSTOMER REVIEWS -->
+  <section class="bc-section" style="background:var(--bc-surface);">
+    <div class="bc-wrap">
+      <div class="bc-section-head">
+        <div>
+          <span class="bc-eyebrow">VERIFIED FEEDBACK</span>
+          <h2 class="bc-section-title">Loved by our <span class="bc-italic-accent">customers</span></h2>
+        </div>
+      </div>
+      <div class="bc-reviews-grid">
+        <?php foreach ($approvedReviews as $rv): ?>
+          <article class="bc-review-card">
+            <div class="bc-stars mb-2" aria-label="<?= (int)$rv['rating'] ?> out of 5 stars"><?= str_repeat('★', max(1, min(5, (int)$rv['rating']))) ?></div>
+            <p class="small mb-3"><?= sanitize(mb_strimwidth(trim((string)$rv['comment']), 0, 180, '…')) ?></p>
+            <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center small">
+              <strong><?= sanitize($rv['author'] ?: 'Customer') ?></strong>
+              <a href="product-details.php?id=<?= (int)$rv['product_id'] ?>" class="text-muted text-truncate ms-2" style="max-width:160px;"><?= sanitize($rv['product_name']) ?></a>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      </div>
+    </div>
+  </section>
+  <?php endif; ?>
+
+  <!-- WHY BUTTERCRUNCH (Authentic Craft Strip) -->
+  <section class="bc-section">
+    <div class="bc-wrap">
+      <div class="bc-why-grid">
+        <div class="bc-why-card">
+          <i class="fas fa-cow"></i>
+          <h3>Real creamery butter</h3>
+          <p>Baked with cultured dairy butter for rich aroma and tender crumb.</p>
+        </div>
+        <div class="bc-why-card">
+          <i class="fas fa-fire-burner"></i>
+          <h3>Small-batch fresh</h3>
+          <p>Every tray is mixed, rested, and baked in controlled batches daily.</p>
+        </div>
+        <div class="bc-why-card">
+          <i class="fas fa-box-open"></i>
+          <h3>Aroma-sealed packs</h3>
+          <p>Cushioned airtight tins and kraft boxes keep cookies crisp in transit.</p>
+        </div>
+        <div class="bc-why-card">
+          <i class="fas fa-truck-fast"></i>
+          <h3>Pan-India dispatch</h3>
+          <p>Check your 6-digit PIN code anytime for real serviceability &amp; ETA.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Newsletter Bar -->
   <?php if (bc_section_visible('newsletter')): ?>

@@ -78,7 +78,7 @@
         triggerSwap(titleEl);
       }
       if (descEl) { descEl.textContent = p.short_desc || 'Handcrafted with pure creamery butter and rich couverture chocolate.'; triggerSwap(descEl); }
-      if (priceEl) { priceEl.textContent = `₹${Number(p.price || 0).toFixed(0)}`; triggerSwap(priceEl); }
+      if (priceEl) { priceEl.textContent = (window.bcFormatINR ? window.bcFormatINR(p.price) : `₹${Number(p.price || 0).toFixed(2)}`); triggerSwap(priceEl); }
       if (viewBtn) viewBtn.dataset.pid = p.id;
       if (addBtn) addBtn.dataset.pid = p.id;
       dots.forEach((d, k) => {
@@ -250,8 +250,9 @@
     ];
     const box = new Map();
     const sizeBtns = [...sec.querySelectorAll('.bc-plate-size-btn')];
+    const fmtINR = (v) => (window.bcFormatINR ? window.bcFormatINR(v) : `₹${Number(v || 0).toFixed(2)}`);
     let plateCapacity = 4;
-    let plateLabel = 'Half';
+    let plateLabel = 'Classic Box';
 
     function flyItemToPlate(sourceImg) {
       if (!sourceImg || reducedMotion || (window.bcMotion && window.bcMotion.isOff())) return;
@@ -304,16 +305,16 @@
           <div class="bc-receipt-line">
             <span class="text-truncate" style="min-width:0;flex:1;">${item.qty}× ${escHtml(item.name)}</span>
             <div class="d-flex align-items-center gap-2 flex-shrink-0">
-              <span>₹${(item.price * item.qty).toFixed(0)}</span>
+              <span>${fmtINR(item.price * item.qty)}</span>
               <button type="button" class="bc-receipt-minus" data-box-dec="${item.id}" aria-label="Remove one">−</button>
             </div>
           </div>`);
       });
 
       if (emptyMsg) emptyMsg.style.display = count ? 'none' : 'grid';
-      receiptBody.innerHTML = lines.length ? lines.join('') : '<p class="small text-muted m-0 py-2">Tap + on any item to place it onto your plate.</p>';
-      if (totalEl) totalEl.textContent = `₹${total.toFixed(0)}`;
-      if (countEl) countEl.textContent = `${plateLabel.toUpperCase()} PLATE · ${count} / ${plateCapacity}`;
+      receiptBody.innerHTML = lines.length ? lines.join('') : '<p class="small text-muted m-0 py-2">Tap + on any cookie to place it inside your box.</p>';
+      if (totalEl) totalEl.textContent = fmtINR(total);
+      if (countEl) countEl.textContent = `${plateLabel.toUpperCase()} · ${count} / ${plateCapacity}`;
       if (checkoutBtn) checkoutBtn.disabled = count === 0;
     }
 

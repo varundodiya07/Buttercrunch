@@ -5,6 +5,7 @@
   'use strict';
 
   const CURRENCY = '₹';
+  window.bcFormatINR = (val) => CURRENCY + Number(val || 0).toFixed(2);
   const CSRF = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
 
   function esc(str) {
@@ -395,7 +396,7 @@
       const rem = parseFloat(data.remaining_for_free || 0);
       const pct = parseInt(data.free_progress || 0, 10);
       let html = `<div class="mb-3 p-3 rounded-3" style="background:var(--bc-surface-alt);border:1px solid var(--bc-border);">
-        <div class="small fw-semibold">${rem > 0 ? `Add <strong>${CURRENCY}${rem.toFixed(0)}</strong> more for <strong>FREE delivery</strong>` : '<span class="text-success"><i class="fas fa-circle-check me-1"></i>Unlocked FREE standard delivery!</span>'}</div>
+        <div class="small fw-semibold">${rem > 0 ? `Add <strong>${window.bcFormatINR(rem)}</strong> more for <strong>FREE delivery</strong>` : '<span class="text-success"><i class="fas fa-circle-check me-1"></i>Unlocked FREE standard delivery!</span>'}</div>
         <div class="bc-progress-track"><div class="bc-progress-fill" style="width:${pct}%"></div></div>
       </div>`;
 
@@ -532,47 +533,100 @@
   };
 
   /* =====================================================
-     7. QUICK VIEW MODAL
+     7. QUICK VIEW MODAL (Race-Safe Abort + Qty + Wishlist)
      ===================================================== */
+  let qvAbort = null;
+  let qvReqId = 0;
+
   window.bcQuickView = async function (productId) {
     const dlg = document.getElementById('bcQuickViewModal');
     const body = document.getElementById('bcQuickViewBody');
     if (!dlg || !body) { location.href = `product-details.php?id=${productId}`; return; }
+
+    if (qvAbort) qvAbort.abort();
+    qvAbort = new AbortController();
+    const myReqId = ++qvReqId;
+
     body.innerHTML = '<div class="bc-skeleton" style="height:260px;"></div>';
-    dlg.showModal();
+    if (!dlg.open) dlg.showModal();
     window.bcMotionEvents?.onQuickViewOpen?.();
     if (!dlg.dataset.bcMotionBound) {
       dlg.dataset.bcMotionBound = '1';
-      dlg.addEventListener('close', () => window.bcMotionEvents?.onQuickViewClose?.());
+      dlg.addEventListener('close', () => {
+        if (qvAbort) qvAbort.abort();
+        window.bcMotionEvents?.onQuickViewClose?.();
+      });
     }
+
     try {
-      const res = await fetch(`ajax-handler.php?action=quick_view&id=${productId}`);
+      const res = await fetch(`ajax-handler.php?action=quick_view&id=${encodeURIComponent(productId)}`, { signal: qvAbort.signal });
       const data = await res.json();
-      if (data.status !== 'success') throw new Error();
+      if (myReqId !== qvReqId) return;
+      if (data.status !== 'success' || !data.product) throw new Error();
       const p = data.product;
+      const maxStock = Math.max(0, parseInt(p.stock || 0, 10));
+      const inStock = maxStock > 0;
+
       body.innerHTML = `
         <div class="row g-4 align-items-center">
           <div class="col-md-5">
-            <img src="${esc(p.image_url)}" alt="${esc(p.name)}" class="w-100 rounded-4" style="aspect-ratio:1;object-fit:cover;" onerror="this.src='assets/placeholder.svg'">
+            <img src="${esc(p.image_url)}" alt="${esc(p.name)}" class="w-100 rounded-4" style="aspect-ratio:1;object-fit:cover;background:var(--bc-background-secondary);" onerror="this.src='assets/placeholder.svg'">
           </div>
           <div class="col-md-7">
-            <span class="bc-eyebrow">${esc(p.category_name || 'Artisan Bakery')} · ${esc(p.weight)}</span>
-            <h2 class="bc-display mb-2" style="font-size:30px;color:var(--bc-crimson);">${esc(p.name)}</h2>
-            <div class="d-flex align-items-baseline gap-2 mb-3">
-              <strong class="bc-display" style="font-size:28px;">${CURRENCY}${parseFloat(p.effective_price).toFixed(2)}</strong>
-              ${p.discount_pct > 0 ? `<del class="text-muted">${CURRENCY}${parseFloat(p.price).toFixed(2)}</del><span class="bc-badge bc-badge-sale">-${p.discount_pct}%</span>` : ''}
+            <span class="bc-eyebrow">${esc(p.category_name || 'Artisan Bakery')} · ${esc(p.weight || '250g')}</span>
+            <h2 class="bc-display mb-2" style="font-size:28px;">${esc(p.name)}</h2>
+            <div class="d-flex align-items-baseline flex-wrap gap-2 mb-3">
+              <strong class="bc-display" style="font-size:28px;color:var(--bc-primary);">${window.bcFormatINR(p.effective_price)}</strong>
+              ${p.discount_pct > 0 ? `<del class="text-muted">${window.bcFormatINR(p.price)}</del><span class="bc-badge bc-badge-sale">-${p.discount_pct}%</span>` : ''}
             </div>
-            <p class="small text-muted mb-3">${esc(p.short_desc)}</p>
-            <div class="small mb-3">${p.stock > 0 ? `<span class="text-success fw-semibold"><i class="fas fa-circle-check me-1"></i>In Stock (${p.stock} available)</span>` : '<span class="text-danger fw-semibold">Out of Stock</span>'}</div>
-            <div class="d-flex flex-wrap gap-2">
-              ${p.stock > 0 ? `<button type="button" class="bc-btn bc-btn-gold" onclick="bcAddToCart(${p.id},1,0,this);document.getElementById('bcQuickViewModal').close()"><i class="fas fa-bag-shopping"></i> Add to Bag</button>` : ''}
-              <a href="product-details.php?id=${p.id}" class="bc-btn bc-btn-outline">Full Details →</a>
+            <p class="small text-muted mb-3">${esc(p.short_desc || '')}</p>
+            <div class="small mb-3">${inStock ? `<span style="color:var(--bc-success);" class="fw-semibold"><i class="fas fa-circle-check me-1"></i>In Stock (${maxStock} available)</span>` : '<span class="text-danger fw-semibold">Out of Stock</span>'}</div>
+            ${inStock ? `
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="small fw-bold">Quantity</span>
+                <div class="bc-qty-ctrl" role="group" aria-label="Select quantity">
+                  <button type="button" id="bcQvDec" aria-label="Decrease quantity">−</button>
+                  <span id="bcQvQty" data-qty="1">1</span>
+                  <button type="button" id="bcQvInc" aria-label="Increase quantity">+</button>
+                </div>
+              </div>
+            ` : ''}
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              ${inStock ? `<button type="button" id="bcQvAddBtn" class="bc-btn bc-btn-gold"><i class="fas fa-bag-shopping"></i> Add to Bag</button>` : ''}
+              <button type="button" class="bc-icon-pill bc-wish-btn" data-wish-id="${p.id}" onclick="bcToggleWishlist(${p.id}, this)" aria-label="Save to wishlist" title="Wishlist"><i class="far fa-heart"></i></button>
+              <a href="product-details.php?id=${p.id}" class="bc-btn bc-btn-outline bc-btn-sm">Full Details →</a>
             </div>
           </div>
         </div>
       `;
-    } catch {
-      body.innerHTML = '<p class="text-danger">Unable to load product preview.</p>';
+
+      if (inStock) {
+        let qty = 1;
+        const qtyEl = body.querySelector('#bcQvQty');
+        body.querySelector('#bcQvDec')?.addEventListener('click', () => {
+          qty = Math.max(1, qty - 1);
+          qtyEl.textContent = String(qty);
+        });
+        body.querySelector('#bcQvInc')?.addEventListener('click', () => {
+          qty = Math.min(maxStock, qty + 1);
+          qtyEl.textContent = String(qty);
+        });
+        body.querySelector('#bcQvAddBtn')?.addEventListener('click', async function () {
+          const ok = await window.bcAddToCart(p.id, qty, 0, this, true);
+          if (ok && dlg.open) dlg.close();
+        });
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      if (myReqId !== qvReqId) return;
+      body.innerHTML = `
+        <div class="text-center py-4">
+          <p class="text-danger fw-semibold mb-3">Unable to load product preview right now.</p>
+          <div class="d-flex justify-content-center gap-2">
+            <button type="button" class="bc-btn bc-btn-primary bc-btn-sm" onclick="bcQuickView(${Number(productId)})">Retry</button>
+            <a href="product-details.php?id=${Number(productId)}" class="bc-btn bc-btn-outline bc-btn-sm">Open Product Page →</a>
+          </div>
+        </div>`;
     }
   };
 

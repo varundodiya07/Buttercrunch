@@ -285,7 +285,7 @@ require_once __DIR__ . '/includes/header.php';
                       data-stock="<?= min((int)$product["stock"],(int)$v["stock"]) ?>"
                       data-weight="<?= sanitize($v['weight']) ?>"
                       onclick="pdpSelectVariant(this)">
-                <?= sanitize($v['label']) ?> · ₹<?= number_format($vEff, 0) ?>
+                <?= sanitize($v['label']) ?> · <?= bc_inr($vEff) ?>
               </button>
             <?php endforeach; ?>
           </div>
@@ -364,7 +364,7 @@ require_once __DIR__ . '/includes/header.php';
           <div class="d-flex flex-wrap gap-2">
             <?php foreach ($activeCoupons as $cp): ?>
               <span class="badge bg-warning-subtle text-dark border border-warning px-2 py-1">
-                <code><?= sanitize($cp['code']) ?></code> · <?= (float)$cp['discount_percentage'] ?>% off (Min ₹<?= number_format((float)$cp['min_order_amount'], 0) ?>)
+                <code><?= sanitize($cp['code']) ?></code> · <?= (float)$cp['discount_percentage'] ?>% off (Min <?= bc_inr((float)$cp['min_order_amount']) ?>)
               </span>
             <?php endforeach; ?>
           </div>

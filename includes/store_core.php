@@ -49,6 +49,10 @@ function bc_discount_pct(array $p): int {
     return (int)round((($reg - $eff) / $reg) * 100);
 }
 
+function bc_inr(float $amount): string {
+    return (defined('CURRENCY') ? CURRENCY : '₹') . number_format($amount, 2);
+}
+
 function bc_image_url(?string $filename, string $fallback = 'assets/placeholder.svg'): string {
     static $cache = [];
     $key = (string)$filename . '|' . $fallback;

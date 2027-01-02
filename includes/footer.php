@@ -104,25 +104,26 @@ if ($tickerAnnouncement !== '' && !str_starts_with($tickerAnnouncement, 'Free fr
   </div>
 </div>
 
-<!-- Mobile App Bottom Navigation -->
+<?php if ($activePage !== 'checkout'): ?>
+<!-- Mobile App Bottom Navigation (Home, Shop, Build Box, Wishlist, Account) -->
 <nav class="bc-mobile-dock" aria-label="Mobile quick navigation">
   <a href="index.php" class="bc-dock-link <?= $activePage === 'index' ? 'is-active' : '' ?>">
     <i class="fas fa-house"></i><span><?= sanitize(__t('Home')) ?></span>
   </a>
   <a href="products.php" class="bc-dock-link <?= $activePage === 'products' ? 'is-active' : '' ?>">
-    <i class="fas fa-cookie-bite"></i><span><?= sanitize(__t('Cookies')) ?></span>
+    <i class="fas fa-cookie-bite"></i><span>Shop</span>
   </a>
   <a href="index.php#build-box" class="bc-dock-link">
-    <i class="fas fa-box-open"></i><span>Box</span>
+    <i class="fas fa-box-open"></i><span>Build Box</span>
   </a>
-  <button type="button" onclick="bcOpenMiniCart()" class="bc-dock-link border-0 bg-transparent <?= $activePage === 'cart' ? 'is-active' : '' ?>">
-    <i class="fas fa-bag-shopping"></i>
-    <span><?= sanitize(__t('Bag')) ?> (<span class="cart-count-badge"><?= $footerCart ?></span>)</span>
-  </button>
-  <a href="<?= is_logged_in() ? 'account.php' : 'login.php' ?>" class="bc-dock-link <?= in_array($activePage, ['account', 'profile', 'orders'], true) ? 'is-active' : '' ?>">
+  <a href="<?= is_logged_in() ? 'account.php?tab=wishlist' : 'login.php' ?>" class="bc-dock-link <?= ($activePage === 'account' && ($_GET['tab'] ?? '') === 'wishlist') ? 'is-active' : '' ?>">
+    <i class="far fa-heart"></i><span>Wishlist</span>
+  </a>
+  <a href="<?= is_logged_in() ? 'account.php' : 'login.php' ?>" class="bc-dock-link <?= in_array($activePage, ['account', 'profile', 'orders'], true) && ($_GET['tab'] ?? '') !== 'wishlist' ? 'is-active' : '' ?>">
     <i class="far fa-user"></i><span><?= sanitize(__t('Account')) ?></span>
   </a>
 </nav>
+<?php endif; ?>
 
 <!-- Drawer Backdrop -->
 <div id="bcDrawerBackdrop" class="bc-drawer-backdrop"></div>
@@ -211,11 +212,11 @@ if ($tickerAnnouncement !== '' && !str_starts_with($tickerAnnouncement, 'Free fr
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-<script src="assets/js/buttercrunch.js?v=6.2"></script>
+<script src="assets/js/buttercrunch.js?v=6.3"></script>
 <script src="assets/js/bc-motion.js?v=4.0" defer></script>
 <script src="assets/js/bc-interactions.js?v=4.0" defer></script>
 <?php if ($activePage === 'index'): ?>
-<script src="assets/js/buttercrunch-stage.js?v=6.2" defer></script>
+<script src="assets/js/buttercrunch-stage.js?v=6.3" defer></script>
 <?php endif; ?>
 </body>
 </html>
